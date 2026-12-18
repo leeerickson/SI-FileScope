@@ -1,0 +1,71 @@
+/* SI FileScope: Streaming Idiot house style (plugin family), shared by the app and the report */
+:root {
+  --ground: #23213d; --header: #1c1a33; --glass: #16152a; --control: #2b2848; --bezel: #4a4672;
+  --label: #ffffff; --value: #a9a5c4; --text: #d4d1e6; --focus: #6fe3ff;
+  --a1: #c8f53a; --a2: #2fb85a;
+  --ok: #5ee08a; --warn: #ffb020; --error: #ff5c6c; --info: #6fe3ff; --idle: #6b6890;
+  --pill1: #f6a58a; --pill2: #f4c66e; --navy: #14183c;
+  --title: "Bai Jamjuree", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--text); font: 14px/1.5 var(--body); }
+body {
+  background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 3px 3px;
+}
+a { color: var(--focus); }
+h1, h2, h3, .caps { font-family: var(--title); font-weight: 600; }
+.caps { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--value); }
+
+/* header lockup */
+.top { display: flex; align-items: center; gap: 14px; padding: 12px 24px; background: var(--header); border-bottom: 1px solid #2c2950; }
+.top .emblem { width: 40px; height: 40px; flex: none; }
+.top .emblem svg { width: 100%; height: 100%; }
+.wordmark { font-family: var(--title); font-weight: 600; font-size: 22px; letter-spacing: .02em; line-height: 1; }
+.wordmark .si { color: #fff; }
+.wordmark .nm { background: linear-gradient(90deg, var(--a1), var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.byline { font-family: var(--title); font-size: 10px; letter-spacing: .22em; color: var(--value); margin-top: 3px; }
+.byline b { color: #fff; font-weight: 600; }
+.top .spacer { flex: 1; }
+.top .meta { color: var(--value); font-size: 12px; text-align: right; }
+
+/* glass panels */
+.glass {
+  position: relative; background: var(--glass); border-radius: 14px; padding: 16px 18px;
+  border: 1px solid var(--bezel);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 -2px 6px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.25);
+  overflow: hidden;
+}
+.glass::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 38%);
+}
+.glass > h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .14em; color: #fff; }
+.glass > h2 small { font-family: var(--body); text-transform: none; letter-spacing: 0; color: var(--value); font-weight: 400; margin-left: 8px; }
+
+/* controls */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--bezel); background: var(--control); color: #fff;
+  border-radius: 999px; padding: 7px 16px; font: 600 13px var(--body); cursor: pointer; text-decoration: none;
+}
+.btn:hover { border-color: #6b66a3; }
+.btn:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn.go {
+  background: linear-gradient(90deg, var(--pill1), var(--pill2)); color: var(--navy); border: 0;
+  font-family: var(--title); text-transform: uppercase; letter-spacing: .12em; padding: 11px 28px; font-size: 14px;
+  box-shadow: 0 4px 14px rgba(246,165,138,.25);
+}
+.btn.go:disabled { filter: grayscale(.8) brightness(.7); cursor: default; }
+.btn.small { padding: 4px 11px; font-size: 12px; }
+.seg { display: inline-flex; background: var(--control); border: 1px solid var(--bezel); border-radius: 999px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; color: var(--value); font: 600 12px var(--body); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.seg button.on { background: linear-gradient(90deg, var(--a1), var(--a2)); color: var(--navy); }
+input[type=text], select { background: var(--control); color: #fff; border: 1px solid var(--bezel); border-radius: 8px; padding: 8px 10px; font: 13px var(--body); }
+
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.error { background: var(--error); } .dot.info { background: var(--info); }
+.lvl-ok { color: var(--ok); } .lvl-warn { color: var(--warn); } .lvl-error { color: var(--error); } .lvl-info { color: var(--info); }
+.num { font-family: var(--body); font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 12px; }
