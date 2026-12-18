@@ -26,6 +26,8 @@ public sealed class UiServer : IDisposable
     public Func<string, Task<string?>>? PickFile { get; set; }
     /// <summary>Shows a folder in the system file manager.</summary>
     public Action<string>? RevealFolder { get; set; }
+    /// <summary>Opens a file in its default app (the PDF report); the system default when null.</summary>
+    public Action<string>? OpenFile { get; set; }
     public string HostName { get; set; } = "cli";
 
     // the one running job
@@ -214,6 +216,24 @@ public sealed class UiServer : IDisposable
                 await SendJson(ns, 200, new { ok = dir != null });
                 return;
             }
+            case "/api/pdf":
+            {
+                // opens report.pdf, building it first for reports made before PDFs existed
+                var dir = ReportDir(body?["id"]?.GetValue<string>() ?? "");
+                string? pdf = null;
+                if (dir != null)
+                {
+                    pdf = Path.Combine(dir, "report.pdf");
+                    if (!File.Exists(pdf) && File.Exists(Path.Combine(dir, "report.json")))
+                    {
+                        var rep = System.Text.Json.JsonSerializer.Deserialize<Report>(await File.ReadAllTextAsync(Path.Combine(dir, "report.json")), ReportWriter.Json);
+                        if (rep != null) PdfReport.Write(rep, dir);
+                    }
+                    if (File.Exists(pdf)) (OpenFile ?? DefaultOpen)(pdf); else pdf = null;
+                }
+                await SendJson(ns, 200, new { ok = pdf != null, path = pdf });
+                return;
+            }
             case "/api/delete":
             {
                 var dir = ReportDir(body?["id"]?.GetValue<string>() ?? "");
@@ -326,6 +346,17 @@ public sealed class UiServer : IDisposable
         }
         catch (Exception e) { return new { path = di.FullName, parent = di.Parent?.FullName ?? "", dirs, files, error = e.Message }; }
         return new { path = di.FullName, parent = di.Parent?.FullName ?? "", dirs, files };
+    }
+
+    static void DefaultOpen(string file)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+            else if (OperatingSystem.IsMacOS()) Process.Start("open", new[] { file });
+            else Process.Start("xdg-open", new[] { file });
+        }
+        catch { }
     }
 
     static void DefaultReveal(string dir)

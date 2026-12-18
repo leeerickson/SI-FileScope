@@ -39,4 +39,4 @@ checks = {
 for k, ok in checks.items(): print(("PASS " if ok else "FAIL ") + k)
 sys.exit(0 if all(checks.values()) else 1)
 PY
-test -s "$W/report/report.html" && test -s "$W/report/frames.csv" && echo "report files written"
+test -s "$W/report/report.html" && test -s "$W/report/frames.csv" && test -s "$W/report/report.pdf" && head -c 5 "$W/report/report.pdf" | grep -q "%PDF" && echo "report files written (html, csv, pdf)"

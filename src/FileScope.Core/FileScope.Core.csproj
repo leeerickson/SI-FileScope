@@ -5,10 +5,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>FileScope</RootNamespace>
     <AssemblyName>FileScope.Core</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <!-- the web interface is embedded so every host (Windows app, CLI on Mac/Linux) serves the same page -->
     <EmbeddedResource Include="../../web/**/*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 6.2.4 is the last MIT-licensed PDFsharp; 6.5+ is AGPL/commercial with a licence check. Keep this pin. -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <EmbeddedResource Include="Fonts/*.ttf" LogicalName="fonts/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

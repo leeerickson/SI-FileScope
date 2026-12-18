@@ -21,13 +21,15 @@ public static class ReportWriter
 
     static readonly JsonSerializerOptions Compact = new(Json) { WriteIndented = false };
 
-    /// <summary>Writes report.json, frames.csv and report.html (self-contained, frame grabs inlined).</summary>
+    /// <summary>Writes report.json, frames.csv, report.html (self-contained, frame grabs inlined) and report.pdf (white-paper layout).</summary>
     public static async Task WriteAllAsync(Report rep, Dictionary<string, List<double>>? fr, NoReference.VideoFrames vf, string dir, CancellationToken ct)
     {
         var json = JsonSerializer.Serialize(rep, Json);
         await File.WriteAllTextAsync(Path.Combine(dir, "report.json"), json, ct);
         await WriteCsvAsync(rep, fr, vf, Path.Combine(dir, "frames.csv"), ct);
         await File.WriteAllTextAsync(Path.Combine(dir, "report.html"), Html(rep, dir), ct);
+        try { PdfReport.Write(rep, dir); }
+        catch (Exception ex) { await File.WriteAllTextAsync(Path.Combine(dir, "report-pdf-error.txt"), ex.ToString(), ct); }
     }
 
     static async Task WriteCsvAsync(Report rep, Dictionary<string, List<double>>? fr, NoReference.VideoFrames vf, string path, CancellationToken ct)

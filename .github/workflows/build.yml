@@ -150,3 +150,105 @@ jobs:
             publish/SIFileScope.exe
             publish/SIFileScope-cli-win-x64.zip
             cli-report/report.html
+            cli-report/report.pdf
+
+  # macOS: "SI FileScope.app" for Apple Silicon and Intel with FFmpeg + ffprobe (libvmaf) inside.
+  # Signing reuses StreamScope's secret names; add them to this repo (Settings → Secrets → Actions) to sign and notarize:
+  #   MAC_CERT_P12_BASE64  the "Developer ID Application" certificate + private key exported as .p12, base64
+  #   MAC_CERT_PASSWORD    the password chosen when exporting the .p12
+  #   APPLE_ID, APPLE_APP_PASSWORD (app-specific password), APPLE_TEAM_ID   for notarization
+  # Without them the apps are ad-hoc signed and macOS asks once before opening them.
+  build-mac:
+    runs-on: macos-15
+    env:
+      HAS_MAC_CERT: ${{ secrets.MAC_CERT_P12_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Fetch FFmpeg and ffprobe with libvmaf for macOS (Martin Riedl's static builds, both architectures)
+        run: |
+          set -e
+          for a in arm64 amd64; do
+            mkdir -p ff_$a
+            for t in ffmpeg ffprobe; do
+              curl -sSfL --retry 3 -o ff_$a/$t.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$a/release/$t.zip"
+              unzip -o -q ff_$a/$t.zip -d ff_$a
+            done
+            chmod +x ff_$a/ffmpeg ff_$a/ffprobe
+          done
+          ff_arm64/ffmpeg -hide_banner -version | head -1
+          ff_arm64/ffmpeg -hide_banner -filters | grep -q libvmaf || { echo "This FFmpeg has no libvmaf"; exit 1; }
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+
+      - name: Import the Developer ID certificate into a temporary keychain
+        if: ${{ env.HAS_MAC_CERT == 'true' }}
+        env:
+          P12_B64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          P12_PASS: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"; KCPASS=$(uuidgen)
+          echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPASS" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KCPASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          ID=$(security find-identity -v -p codesigning "$KC" | grep -o '"Developer ID Application[^"]*"' | head -1 | tr -d '"')
+          [ -n "$ID" ] || { echo "No 'Developer ID Application' identity in the .p12"; exit 1; }
+          echo "MAC_SIGN_IDENTITY=$ID" >> "$GITHUB_ENV"
+
+      - name: Build the apps
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          tools/make-mac-app.sh osx-arm64 ff_arm64/ffmpeg ff_arm64/ffprobe dist
+          tools/make-mac-app.sh osx-x64 ff_amd64/ffmpeg ff_amd64/ffprobe dist
+
+      - name: Smoke test (Apple Silicon app launches; CLI analysis with the bundled FFmpeg writes HTML + PDF)
+        run: |
+          set -e
+          mkdir smoke && unzip -q dist/*Apple-Silicon.zip -d smoke
+          APP="smoke/SI FileScope.app"
+          codesign --verify --deep --strict "$APP"
+          spctl --assess --type execute --verbose=2 "$APP" || echo "(Gatekeeper would ask before opening: not notarized)"
+          R="$APP/Contents/Resources"
+          "$R/ffmpeg" -hide_banner -filters | grep libvmaf
+          "$APP/Contents/MacOS/SIFileScope" & PID=$!
+          sleep 20
+          kill -0 $PID && echo "app is running" || { echo "app exited early"; exit 1; }
+          kill $PID || true
+          "$R/ffmpeg" -v error -f lavfi -i testsrc2=size=1280x720:rate=25 -f lavfi -i sine=frequency=440 -t 6 -c:v libx264 -crf 12 -c:a aac -shortest ref.mp4
+          "$R/ffmpeg" -v error -i ref.mp4 -c:v libx264 -b:v 300k -c:a copy enc.mp4
+          dotnet publish src/FileScope.Cli/FileScope.Cli.csproj -c Release -r osx-arm64 --self-contained -o cli >/dev/null
+          FILESCOPE_FFMPEG="$R/ffmpeg" FILESCOPE_FFPROBE="$R/ffprobe" cli/sifilescope enc.mp4 --ref ref.mp4 --out mac-report || [ $? -eq 1 ]
+          test -s mac-report/report.html && test -s mac-report/report.pdf
+          grep -o '"model": *"[^"]*"' mac-report/report.json | head -1
+
+      - name: Attach the Mac apps to the release (version tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6; do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 30; done
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "SI FileScope $GITHUB_REF_NAME" --notes "See README.md for what's new."
+          gh release upload "$GITHUB_REF_NAME" dist/*mac*.zip --clobber
+
+      - name: Remove the temporary keychain
+        if: ${{ always() && env.HAS_MAC_CERT == 'true' }}
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+      - uses: actions/upload-artifact@v5
+        continue-on-error: true
+        with:
+          name: SIFileScope-mac
+          retention-days: 5
+          path: |
+            dist/*mac*.zip
+            mac-report/report.pdf

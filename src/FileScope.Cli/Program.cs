@@ -10,6 +10,9 @@ if (argv.Count == 0 || argv.Contains("-h") || argv.Contains("--help"))
 
     sifilescope FILE [--ref ORIGINAL] [options]     analyze a file
     sifilescope --ui [--port N] [--no-browser]      start the web interface
+    sifilescope --pdf REPORT_FOLDER                 rebuild report.pdf from a report folder's report.json
+
+    Every analysis writes report.html, report.pdf (white-paper layout), report.json and frames.csv.
 
     --ref FILE         the original/master: adds VMAF, PSNR, SSIM, MS-SSIM and banding (CAMBI)
     --viewing MODE     tv (default; 4K uses the 1.5H model), tv-far (4K TV at 3H), phone, v0 (legacy VMAF v0)
@@ -22,6 +25,15 @@ if (argv.Count == 0 || argv.Contains("-h") || argv.Contains("--help"))
     --no-gpu           decode on the CPU only (by default the GPU decodes when it can)
     --json             print the report JSON to stdout when done
     """);
+    return 0;
+}
+
+if (Opt("--pdf") is string pdfDir)
+{
+    var jsonPath = Path.Combine(pdfDir, "report.json");
+    if (!File.Exists(jsonPath)) { Console.Error.WriteLine($"No report.json in {pdfDir}"); return 2; }
+    var rep = System.Text.Json.JsonSerializer.Deserialize<Report>(File.ReadAllText(jsonPath), ReportWriter.Json)!;
+    Console.WriteLine(PdfReport.Write(rep, pdfDir));
     return 0;
 }
 

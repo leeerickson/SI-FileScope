@@ -140,6 +140,12 @@
   }
   $('#back').onclick = () => { current = null; document.querySelectorAll('.hitem').forEach(h => h.classList.remove('on')); show('setup'); };
   $('#reveal').onclick = () => current && api('reveal', { id: current });
+  $('#pdf').onclick = async () => {
+    if (!current) return;
+    const b = $('#pdf'), t = b.textContent; b.textContent = 'Opening…'; b.disabled = true;
+    try { const r = await api('pdf', { id: current }); if (!r.ok) alert('The PDF could not be made for this report.'); }
+    finally { b.textContent = t; b.disabled = false; }
+  };
 
   async function loadHistory() {
     const list = await api('reports').catch(() => []);
