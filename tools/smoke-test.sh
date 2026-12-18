@@ -30,6 +30,10 @@ checks = {
     "black found near 9 s": any(abs(b["time"] - 9) < 0.3 for b in r["noRef"]["blacks"]),
     "loudness measured": r["audio"] and abs(r["audio"][0]["integrated"] + 33) < 3,
     "keyframes every 2 s": abs(r["bitrate"]["avgGopSeconds"] - 2) < 0.2,
+    "CAMBI measured on the scaled encode": fr["cambi"]["count"] > 0,
+    "motion measured on the worst moment": any(m.get("metrics", {}).get("motion") is not None for m in r["moments"]),
+    "worst moment explained": any(m.get("why") for m in r["moments"]),
+    "encoding advice written": bool(r.get("advice", {}).get("command")),
     "frame grabs made": sum(1 for m in r["moments"] if m.get("image")) >= 2,
 }
 for k, ok in checks.items(): print(("PASS " if ok else "FAIL ") + k)

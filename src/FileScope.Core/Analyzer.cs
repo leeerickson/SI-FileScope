@@ -30,7 +30,7 @@ public sealed class Analyzer
         var work = Path.Combine(Path.GetTempPath(), "sifilescope-" + Guid.NewGuid().ToString("N")[..10]);
         Directory.CreateDirectory(work);
         try { return await RunInner(o, work, sw, ct); }
-        finally { try { Directory.Delete(work, true); } catch { } }
+        finally { Ffmpeg.GpuInputs.Clear(); try { Directory.Delete(work, true); } catch { } }
     }
 
     async Task<(Report, string)> RunInner(AnalyzeOptions o, string work, Stopwatch sw, CancellationToken ct)
@@ -47,6 +47,21 @@ public sealed class Analyzer
             rep.Reference = await Probe.RunAsync(o.Reference!, ct);
             if (rep.Reference.Video == null) throw new InvalidOperationException("The reference file has no video stream.");
         }
+        // GPU decoding: try each input, keep the ones that decode cleanly
+        Ffmpeg.GpuInputs.Clear();
+        if (o.Gpu)
+        {
+            var apis = new List<string>();
+            foreach (var m in new[] { rep.File, rep.Reference }.Where(x => x != null))
+            {
+                var api = await Ffmpeg.DetectGpuAsync(m!.Path, ct);
+                if (api != null) { Ffmpeg.GpuInputs.Add(m.Path); apis.Add($"{m.Name}: GPU ({api})"); }
+                else apis.Add($"{m.Name}: CPU (no GPU decoder for {m.Video!.Codec} here)");
+            }
+            rep.Decoding = string.Join("; ", apis);
+            Log("decoding: " + rep.Decoding);
+        }
+        else rep.Decoding = "CPU (GPU turned off)";
         var v = rep.File.Video;
         double fps = v.Fps > 0 ? v.Fps : 25;
         int seconds = Math.Max(1, (int)Math.Ceiling(rep.File.Duration));
@@ -123,10 +138,11 @@ public sealed class Analyzer
         if (fr != null)
         {
             var ff = rep.FullRef!;
+            var ictx = new Inspector.Context(rep, fr, vf, kbps, outDir);
             int distLead = Math.Max(0, -ff.Offset), refLead = Math.Max(0, ff.Offset);
             var key = rep.FullRef!.VmafAvailable ? "vmaf" : "psnr_y";
             var vmafMean = rep.FullRef!.VmafAvailable ? rep.FullRef.Vmaf.Mean : rep.FullRef.PsnrY.Mean;
-            var worst = Stats.WorstFrames(fr[key], Math.Max(1, (int)Math.Round(fps)), (int)Math.Round(fps * 3), 4);
+            var worst = Stats.WorstFrames(fr[key], Math.Max(1, (int)Math.Round(fps)), (int)Math.Round(fps * 3), 6);
             // keep the very worst, and the others only when they are real dips
             worst = worst.Where((i, k) => k == 0 || fr[key][i] < vmafMean - 3).ToList();
             foreach (var i in worst)
@@ -135,6 +151,7 @@ public sealed class Analyzer
                     Text = key == "vmaf" ? $"Lowest VMAF: {fr["vmaf"][i]:0.0} (PSNR {fr["psnr_y"][i]:0.0} dB, SSIM {fr["ssim"][i]:0.000})"
                                          : $"Lowest PSNR: {fr["psnr_y"][i]:0.0} dB (SSIM {fr["ssim"][i]:0.000})" };
                 m.Image = await GrabPair(rep.Reference!, (i + refLead) / fps, rep.File, m.Time, outDir, $"vmaf-{i}.jpg", ct);
+                await Inspector.InspectAsync(m, i, ictx, ct);
                 moments.Add(m);
             }
             var cam = fr["cambi"];
@@ -145,6 +162,7 @@ public sealed class Analyzer
                 {
                     var m = new Moment { Kind = "banding", Frame = ci + distLead, Time = (ci + distLead) / fps, Value = cam[ci], Text = $"Most banding: CAMBI {cam[ci]:0.0}" };
                     m.Image = await GrabPair(rep.Reference!, (ci + refLead) / fps, rep.File, m.Time, outDir, $"cambi-{ci}.jpg", ct);
+                    await Inspector.InspectAsync(m, ci, ictx, ct);
                     moments.Add(m);
                 }
             }
@@ -176,6 +194,7 @@ public sealed class Analyzer
         rep.Moments = moments.OrderBy(m => m.Time).ToList();
 
         Judge(rep);
+        rep.Advice = Advisor.Build(rep, fr);
         rep.AnalysisSeconds = sw.Elapsed.TotalSeconds;
         Report("Writing the report", 1, null);
         await ReportWriter.WriteAllAsync(rep, fr, vf, outDir, ct);

@@ -12,6 +12,25 @@ public static class Ffmpeg
     public static string? BundledDir { get; set; }
 
     public static string FfmpegPath => _ffmpeg ??= Find("ffmpeg");
+
+    /// <summary>Inputs that decode correctly on the GPU (set per analysis by <see cref="DetectGpuAsync"/>).
+    /// Every FFmpeg run adds "-hwaccel auto" in front of these inputs; frames come back to system memory for the filters.</summary>
+    public static HashSet<string> GpuInputs { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Tries GPU decoding on the first seconds of a file. Returns the API FFmpeg picked (d3d11va, cuda, videotoolbox, vaapi…) or null.</summary>
+    public static async Task<string?> DetectGpuAsync(string path, CancellationToken ct)
+    {
+        string? api = null; bool failed = false;
+        var rx = new System.Text.RegularExpressions.Regex(@"Using auto hwaccel type (\w+)");
+        int code = await RunAsync(FfmpegPath, new[] { "-hide_banner", "-v", "verbose", "-hwaccel", "auto", "-t", "2", "-i", path, "-map", "0:v:0", "-f", "null", "-" },
+            null, null, l =>
+            {
+                var m = rx.Match(l);
+                if (m.Success) api = m.Groups[1].Value;
+                if (l.Contains("Failed setup for format") || l.Contains("hwaccel initialisation returned error")) failed = true;
+            }, ct, raw: true);
+        return code == 0 && !failed ? api : null;
+    }
     public static string FfprobePath => _ffprobe ??= Find("ffprobe");
 
     static string Find(string name)
@@ -40,8 +59,19 @@ public static class Ffmpeg
 
     /// <summary>Runs a tool; stderr lines go to onStderr, stdout lines to onStdout. Returns the exit code.</summary>
     public static async Task<int> RunAsync(string exe, IEnumerable<string> args, string? workDir,
-        Action<string>? onStdout, Action<string>? onStderr, CancellationToken ct)
+        Action<string>? onStdout, Action<string>? onStderr, CancellationToken ct, bool raw = false)
     {
+        if (!raw && GpuInputs.Count > 0 && Path.GetFileNameWithoutExtension(exe).Equals("ffmpeg", StringComparison.OrdinalIgnoreCase))
+        {
+            var list = new List<string>();
+            var a = args.ToList();
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (a[i] == "-i" && i + 1 < a.Count && GpuInputs.Contains(a[i + 1])) { list.Add("-hwaccel"); list.Add("auto"); }
+                list.Add(a[i]);
+            }
+            args = list;
+        }
         var psi = new ProcessStartInfo(exe)
         {
             RedirectStandardOutput = true,

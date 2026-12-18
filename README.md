@@ -70,3 +70,14 @@ sifilescope --ui                                   # the app's interface in your
 
 ### 0.1.0
 First version: full-reference VMAF v1 / PSNR / SSIM / MS-SSIM / CAMBI with automatic alignment, no-reference picture, level, scan, loudness and bitrate checks, HTML/JSON/CSV reports, Windows app and command-line tool.
+
+### 0.2.0
+- **Why it scored this way**: causes worked out from the measurements (freezes/black, bitrate per pixel, rate control that doesn't feed hard scenes, keyframe pulsing, smaller frame size, banding, sharpening), each with the numbers behind it and what it costs.
+- **Lowest-scoring moments in detail**: for each, the whole frame side by side, an error heat map against the original, a 1:1 crop of the worst area, every metric at that frame against the file average (VMAF, PSNR Y/Cb/Cr, SSIM, MS-SSIM, CAMBI, motion, bitrate that second, blockiness, blur, luma, GOP position, error concentration), and the reasons it is low there.
+- **Tips for a better encode**: recommended bitrate for the frame size and codec, rate control, preset, GOP, adaptive quantization, bit depth, scaling, deinterlacing, levels, colour tags and loudness, plus a ready-to-run FFmpeg command.
+- **GPU decoding** when the graphics card supports the codec (d3d11va, CUDA, VideoToolbox, VAAPI…), checked per file with a CPU fallback. `--no-gpu` / the "Use GPU" switch turns it off.
+- Fixed: banding (CAMBI) and motion were missing when the encode was smaller than the original.
+
+## Licence
+
+GPL-3.0 (see LICENSE). The bundled FFmpeg build is GPL too.

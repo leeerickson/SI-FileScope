@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>FileScope</RootNamespace>
     <AssemblyName>FileScope.Core</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <!-- the web interface is embedded so every host (Windows app, CLI on Mac/Linux) serves the same page -->

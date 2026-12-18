@@ -159,7 +159,7 @@ public static class FullReference
         else if (o.Neg) res.NegModel = "vmaf_v0.6.1neg";
 
         var vm = new List<double>(); var neg = new List<double>(); var py = new List<double>(); var pu = new List<double>(); var pv = new List<double>();
-        var ss = new List<double>(); var ms = new List<double>(); var cb = new List<double>();
+        var ss = new List<double>(); var ms = new List<double>(); var cb = new List<double>(); var mo = new List<double>();
         using (var fs = File.OpenRead(jsonPath))
         using (var doc = await JsonDocument.ParseAsync(fs, cancellationToken: ct))
         {
@@ -169,7 +169,8 @@ public static class FullReference
                 vm.Add(Get(m, "vmaf"));
                 if (o.Neg) neg.Add(Get(m, "neg"));
                 py.Add(Get(m, "psnr_y")); pu.Add(Get(m, "psnr_cb")); pv.Add(Get(m, "psnr_cr"));
-                ss.Add(Get(m, "float_ssim")); ms.Add(Get(m, "float_ms_ssim")); cb.Add(Get(m, "cambi"));
+                ss.Add(Get(m, "float_ssim")); ms.Add(Get(m, "float_ms_ssim")); cb.Add(GetPrefixed(m, "cambi", "cambi_enc"));
+                mo.Add(GetPrefixed(m, "integer_motion2", "integer_motion2_"));
             }
         }
         res.FramesCompared = vm.Count;
@@ -179,7 +180,7 @@ public static class FullReference
         res.PsnrYuv = (6 * res.PsnrY.Mean + res.PsnrCb.Mean + res.PsnrCr.Mean) / 8;
         res.Ssim = Stats.Summarize(ss); res.MsSsim = Stats.Summarize(ms); res.Cambi = Stats.Summarize(cb);
         if (!res.VmafAvailable) { res.Vmaf = new Summary(); vm = vm.Select(_ => double.NaN).ToList(); }
-        var perFrame = new Dictionary<string, List<double>> { ["vmaf"] = vm, ["psnr_y"] = py, ["psnr_cb"] = pu, ["psnr_cr"] = pv, ["ssim"] = ss, ["ms_ssim"] = ms, ["cambi"] = cb };
+        var perFrame = new Dictionary<string, List<double>> { ["vmaf"] = vm, ["psnr_y"] = py, ["psnr_cb"] = pu, ["psnr_cr"] = pv, ["ssim"] = ss, ["ms_ssim"] = ms, ["cambi"] = cb, ["motion"] = mo };
         if (o.Neg) perFrame["neg"] = neg;
         return (res, perFrame);
     }
@@ -209,6 +210,16 @@ public static class FullReference
             l => { tail.Enqueue(l); if (tail.Count > 40) tail.Dequeue(); }, ct);
         var err = tail.FirstOrDefault(t => t.Contains("libvmaf ERROR")) ?? tail.LastOrDefault(t => t.Contains("rror")) ?? tail.LastOrDefault() ?? "";
         return (code, err.Trim());
+    }
+
+    /// <summary>libvmaf names a feature after its non-default options (cambi_encbd_8_ench_720_encw_1280): exact name first, then the prefix.</summary>
+    static double GetPrefixed(JsonElement m, string exact, string prefix)
+    {
+        var v = Get(m, exact);
+        if (!double.IsNaN(v)) return v;
+        foreach (var p in m.EnumerateObject())
+            if (p.Name.StartsWith(prefix, StringComparison.Ordinal) && p.Value.ValueKind == JsonValueKind.Number) return p.Value.GetDouble();
+        return double.NaN;
     }
 
     static double Get(JsonElement m, string k) => m.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : double.NaN;

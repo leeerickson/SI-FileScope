@@ -177,6 +177,7 @@ public sealed class UiServer : IDisposable
                     Loudness = Enum.TryParse<LoudnessTarget>(body?["loudness"]?.GetValue<string>(), true, out var lt) ? lt : LoudnessTarget.EbuR128,
                     Depth = Enum.TryParse<Depth>(body?["depth"]?.GetValue<string>(), true, out var dp) ? dp : Depth.Full,
                     Neg = body?["neg"]?.GetValue<bool>() ?? false,
+                    Gpu = body?["gpu"]?.GetValue<bool>() ?? true,
                 };
                 if (!File.Exists(o.File)) { await SendJson(ns, 400, new { error = "Pick a video file to check." }); return; }
                 if (o.Reference != null && !File.Exists(o.Reference)) { await SendJson(ns, 400, new { error = "The reference file can't be found." }); return; }

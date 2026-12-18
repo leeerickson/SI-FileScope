@@ -19,6 +19,7 @@ if (argv.Count == 0 || argv.Contains("-h") || argv.Contains("--help"))
     --fast             sample blocking/blur on ~5 frames a second instead of every frame
     --out DIR          report folder (default: Documents/SI FileScope/Reports/NAME-TIME)
     --threads N        libvmaf threads (default: all cores)
+    --no-gpu           decode on the CPU only (by default the GPU decodes when it can)
     --json             print the report JSON to stdout when done
     """);
     return 0;
@@ -54,6 +55,7 @@ var o = new AnalyzeOptions
     File = file,
     Reference = Opt("--ref"),
     Neg = argv.Contains("--neg"),
+    Gpu = !argv.Contains("--no-gpu"),
     Depth = argv.Contains("--fast") ? Depth.Fast : Depth.Full,
     OutDir = Opt("--out"),
     Viewing = Opt("--viewing") switch { "phone" => Viewing.Phone, "tv-far" => Viewing.TvFar, "v0" => Viewing.LegacyV0, _ => Viewing.Tv },

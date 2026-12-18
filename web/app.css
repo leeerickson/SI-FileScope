@@ -26,6 +26,7 @@ main { min-width: 0; display: flex; flex-direction: column; gap: 18px; min-heigh
 .hint { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--control); border: 1px solid var(--bezel); font-size: 10px; color: var(--value); cursor: help; letter-spacing: 0; margin-left: 4px; }
 .opt-group.disabled { opacity: .4; pointer-events: none; }
 
+.toggle + .toggle { margin-left: 16px; }
 .toggle { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; color: #fff; cursor: pointer; padding-top: 4px; }
 .toggle input { position: absolute; opacity: 0; }
 .toggle span { width: 38px; height: 22px; border-radius: 999px; background: var(--control); border: 1px solid var(--bezel); position: relative; transition: .15s; }

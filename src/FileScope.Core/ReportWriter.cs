@@ -67,8 +67,9 @@ public static class ReportWriter
         // frame grabs go inline so the single .html file can be mailed or uploaded on its own
         var images = new Dictionary<string, string>();
         foreach (var m in rep.Moments)
-            if (m.Image != null && !images.ContainsKey(m.Image) && File.Exists(Path.Combine(dir, m.Image)))
-                images[m.Image] = "data:image/jpeg;base64," + Convert.ToBase64String(File.ReadAllBytes(Path.Combine(dir, m.Image)));
+            foreach (var img in new[] { m.Image, m.Heat, m.Crop })
+                if (img != null && !images.ContainsKey(img) && File.Exists(Path.Combine(dir, img)))
+                    images[img] = (img.EndsWith(".png") ? "data:image/png;base64," : "data:image/jpeg;base64,") + Convert.ToBase64String(File.ReadAllBytes(Path.Combine(dir, img)));
         var data = JsonSerializer.Serialize(new { report = rep, images }, Compact);
         data = data.Replace("</", "<\\/");
         return tpl.Replace("/*__DATA__*/", "window.REPORT = " + data + ";")

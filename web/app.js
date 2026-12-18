@@ -24,6 +24,8 @@
     });
   });
   $('#neg').checked = !!saved.neg;
+  $('#gpu').checked = saved.gpu !== false;
+  $('#gpu').onchange = () => { opts.gpu = $('#gpu').checked; localStorage.setItem('fs.opts', JSON.stringify(opts)); };
   $('#neg').onchange = () => { opts.neg = $('#neg').checked; localStorage.setItem('fs.opts', JSON.stringify(opts)); };
 
   // ---------- engine status
@@ -93,7 +95,7 @@
   $('#go').onclick = async () => {
     $('#err').hidden = true;
     try {
-      await api('analyze', { file: $('#file').value.trim(), reference: $('#ref').value.trim(), viewing: opts.viewing, loudness: opts.loudness, depth: opts.depth, neg: $('#neg').checked });
+      await api('analyze', { file: $('#file').value.trim(), reference: $('#ref').value.trim(), viewing: opts.viewing, loudness: opts.loudness, depth: opts.depth, neg: $('#neg').checked, gpu: $('#gpu').checked });
       show('running'); poll();
     } catch (e) { $('#err').textContent = e.message; $('#err').hidden = false; }
   };

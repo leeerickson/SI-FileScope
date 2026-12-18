@@ -17,6 +17,8 @@ public sealed class AnalyzeOptions
     public int? Offset { get; set; }
     public string? OutDir { get; set; }
     public int Threads { get; set; } = Math.Max(1, Environment.ProcessorCount);
+    /// <summary>Decode on the GPU when it works for the file (falls back to the CPU per file).</summary>
+    public bool Gpu { get; set; } = true;
 }
 
 public sealed class Progress
@@ -95,6 +97,12 @@ public sealed class Moment
     public double? Duration { get; set; }
     public string Text { get; set; } = "";
     public string? Image { get; set; }          // file name of the frame grab (next to the report)
+    public string? Heat { get; set; }           // error heat map (difference to the original)
+    public string? Crop { get; set; }           // 1:1 crop of the worst area: original | this file
+    public string? Region { get; set; }         // where the worst area is
+    public double? Concentration { get; set; }  // worst area's error / the picture's average error
+    public Dictionary<string, double?> Metrics { get; set; } = new();
+    public List<string> Why { get; set; } = new();
 }
 
 public sealed class Finding
@@ -192,6 +200,7 @@ public sealed class Report
     public string Version { get; set; } = "";
     public DateTime Created { get; set; } = DateTime.Now;
     public string FfmpegVersion { get; set; } = "";
+    public string Decoding { get; set; } = "CPU";
     public double AnalysisSeconds { get; set; }
     public MediaInfo File { get; set; } = new();
     public MediaInfo? Reference { get; set; }
@@ -205,5 +214,6 @@ public sealed class Report
     public BitrateResult? Bitrate { get; set; }
     public List<Moment> Moments { get; set; } = new();
     public Series Series { get; set; } = new();
+    public Advice? Advice { get; set; }
     public AnalyzeOptions Options { get; set; } = new();
 }

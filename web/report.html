@@ -56,6 +56,32 @@ table.kv th { text-align: left; padding: 5px 8px; font: 600 11px var(--title); l
 .zoom { position: fixed; inset: 0; background: rgba(8,7,20,.92); display: none; place-items: center; z-index: 9; cursor: zoom-out; padding: 20px; }
 .zoom img { max-width: 100%; max-height: 100%; }
 details summary { cursor: pointer; color: var(--value); }
+.cause { border-left: 3px solid var(--warn); padding: 8px 0 8px 14px; margin: 0 0 12px; }
+.cause.error { border-color: var(--error); } .cause.info { border-color: var(--info); }
+.cause h3 { margin: 0 0 4px; font: 600 15px var(--body); color: #fff; }
+.cause .ev { font-size: 12.5px; color: var(--value); margin-top: 4px; }
+.cause .ev b { color: var(--text); font-weight: 600; }
+.summary { font-size: 15px; color: #fff; margin: 0 0 14px; }
+.deep { background: var(--control); border: 1px solid #3a3664; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+.deep .hd { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.deep .hd .score { font: 600 26px var(--title); color: #fff; }
+.deep .hd .tc { font: 600 14px var(--mono); color: var(--a1); }
+.deep .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.deep .imgs figure { margin: 0; }
+.deep .imgs figure.full { grid-column: 1 / -1; }
+.deep img { width: 100%; display: block; border-radius: 6px; cursor: zoom-in; background: #000; image-rendering: pixelated; }
+.deep figcaption { font-size: 11.5px; color: var(--value); margin-top: 4px; }
+.deep .cols { display: grid; grid-template-columns: minmax(260px, 1fr) 1.4fr; gap: 16px; margin-top: 12px; }
+.deep table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.deep td, .deep th { padding: 3px 6px; border-bottom: 1px solid #3a3664; text-align: right; }
+.deep td:first-child, .deep th:first-child { text-align: left; color: var(--value); }
+.deep th { font: 600 10px var(--title); letter-spacing: .12em; text-transform: uppercase; color: var(--value); }
+.deep ul { margin: 0; padding-left: 18px; } .deep li { margin-bottom: 6px; }
+.tips td { vertical-align: top; }
+.tips .set { font-family: var(--mono); font-size: 12px; color: var(--a1); white-space: pre-wrap; word-break: break-word; }
+.cmd { position: relative; background: #0f0e1f; border: 1px solid var(--bezel); border-radius: 10px; padding: 14px 84px 14px 16px; font: 12.5px/1.6 var(--mono); color: #e8ffd0; white-space: pre-wrap; word-break: break-all; margin-top: 8px; }
+.cmd button { position: absolute; top: 8px; right: 8px; }
+@media (max-width: 860px) { .deep .imgs, .deep .cols { grid-template-columns: 1fr; } }
 footer { text-align: center; color: var(--idle); font-size: 12px; }
 @media (max-width: 860px) { .charts, .two { grid-template-columns: 1fr; } .hero { grid-template-columns: 1fr; } }
 @media print { body { background: #fff; } .glass { break-inside: avoid; } }
@@ -137,6 +163,14 @@ footer { text-align: center; color: var(--idle); font-size: 12px; }
   // ---------- findings
   const fl = R.findings.map(f => `<li><span class="dot ${f.level}" title="${f.level}"></span><span class="area">${esc(f.area)}</span><span>${esc(f.text)}</span></li>`).join('');
   app.insertAdjacentHTML('beforeend', sec('What we found', `<ul class="findings">${fl || '<li>Nothing to report.</li>'}</ul>`));
+
+  // ---------- why it scored as it did
+  const AD = R.advice;
+  if (AD) {
+    const causes = (AD.causes || []).map(c => `<div class="cause ${c.severity}"><h3>${esc(c.title)}</h3><div>${esc(c.detail)}</div>
+      <div class="ev"><b>Measured:</b> ${esc(c.evidence)}${c.impact != null ? ` <b>Costs about ${n(c.impact)} VMAF points</b> where it happens.` : ''}</div></div>`).join('');
+    app.insertAdjacentHTML('beforeend', sec(fr ? 'Why it scored this way' : 'What holds this file back', `<p class="summary">${esc(AD.summary)}</p>${causes}`));
+  }
 
   // ---------- charts (one value per second; hover for readouts)
   const charts = [];
@@ -225,18 +259,52 @@ footer { text-align: center; color: var(--idle); font-size: 12px; }
   function nice(x) { if (!(x > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
   window.addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(() => { document.querySelectorAll('.charts .chart').forEach((h, k) => draw(h, charts[k])); }, 150); });
 
+  // ---------- low-scoring moments in detail (with an original)
+  const deepM = R.moments.filter(m => m.heat || m.crop).sort((a, b) => (a.kind === 'banding') - (b.kind === 'banding') || a.value - b.value);
+  if (deepM.length) {
+    const row = (label, v, avg, d = 1, unit = '') => v == null ? '' : `<tr><td>${label}</td><td>${n(v, d)}${unit}</td><td>${avg == null ? '' : n(avg, d) + unit}</td></tr>`;
+    const html = deepM.map(m => {
+      const M = m.metrics || {};
+      const head = m.kind === 'banding' ? `<span class="score">CAMBI ${n(m.value)}</span>` : `<span class="score">${fr.vmafAvailable ? 'VMAF ' + n(M.vmaf) : 'PSNR ' + n(M.psnr_y) + ' dB'}</span>`;
+      const crop = M.crop_w != null ? `${M.crop_w}×${M.crop_h} at x ${M.crop_x}, y ${M.crop_y}${M.crop_zoom > 1 ? `, shown ${M.crop_zoom}× (nearest)` : ', 1:1'}` : '';
+      const table = `<table><tr><th>At this frame</th><th>Here</th><th>File avg</th></tr>
+        ${fr.vmafAvailable ? row('VMAF', M.vmaf, M.vmaf_file_mean) : ''}${row('VMAF NEG', M.neg, null)}
+        ${row('PSNR Y', M.psnr_y, M.psnr_y_file_mean, 2, ' dB')}${row('PSNR Cb / Cr', M.psnr_cb, null, 2, ' dB').replace('</td><td></td></tr>', ` / ${n(M.psnr_cr, 2)} dB</td><td></td></tr>`)}
+        ${row('SSIM', M.ssim, null, 4)}${row('MS-SSIM', M.ms_ssim, null, 4)}${row('CAMBI (banding)', M.cambi, null, 2)}
+        ${row('Motion', M.motion, M.motion_file_mean, 1)}${row('Bitrate, this second', M.kbps_this_second != null ? M.kbps_this_second / 1000 : null, M.kbps_file_mean != null ? M.kbps_file_mean / 1000 : null, 2, ' Mb/s')}
+        ${row('Blockiness', M.block, M.block_file_mean, 1)}${row('Blur', M.blur, M.blur_file_mean, 2)}${row('Average luma', M.luma_avg, null, 0)}
+        ${M.frames_since_keyframe != null ? `<tr><td>GOP position</td><td>${M.frames_since_keyframe}${M.gop_frames ? ' of ' + M.gop_frames : ''}</td><td></td></tr>` : ''}
+        ${M.error_concentration != null ? `<tr><td>Worst area vs average error</td><td>${n(M.error_concentration)}×</td><td></td></tr>` : ''}</table>`;
+      return `<div class="deep"><div class="hd">${head}<span class="tc">${tc(m.time)}</span><span>frame ${m.frame}${m.region ? ' · worst area: ' + esc(m.region) : ''}</span></div>
+        <div class="imgs">
+          ${m.image && IMG[m.image] ? `<figure class="full"><img src="${IMG[m.image]}" alt=""><figcaption>Original (left) and this file (right), whole frame</figcaption></figure>` : ''}
+          ${m.heat && IMG[m.heat] ? `<figure><img src="${IMG[m.heat]}" alt=""><figcaption>Error map: difference from the original, ×6 (dark blue none, through green and yellow, to red most)</figcaption></figure>` : ''}
+          ${m.crop && IMG[m.crop] ? `<figure><img src="${IMG[m.crop]}" alt=""><figcaption>Worst area, original | this file: ${crop}</figcaption></figure>` : ''}
+        </div>
+        <div class="cols">${table}<div><div class="caps" style="margin-bottom:6px">Why it's low here</div><ul>${(m.why || []).map(w => `<li>${esc(w)}</li>`).join('')}</ul></div></div></div>`;
+    }).join('');
+    app.insertAdjacentHTML('beforeend', sec('Lowest-scoring moments in detail', html + '<p class="note">Click any picture for full size. Times are on this file\u2019s timeline; frame grabs are taken by time and can be a frame away from the measured frame.</p>', '', 'worst first'));
+  }
+
   // ---------- moments
   const rank = { vmaf: 0, banding: 1, freeze: 2, levels: 3, block: 4 };
-  const withImg = R.moments.filter(m => m.image && IMG[m.image]).sort((a, b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9) || (a.kind === 'vmaf' ? a.value - b.value : a.time - b.time));
+  const withImg = R.moments.filter(m => m.image && IMG[m.image] && !m.heat && !m.crop).sort((a, b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9) || (a.kind === 'vmaf' ? a.value - b.value : a.time - b.time));
   if (withImg.length) {
     const html = withImg.map(m => `<div class="moment">${m.kind === 'vmaf' || m.kind === 'banding' ? '<div class="pair"><span>Original</span><span>This file</span></div>' : ''}
       <img src="${IMG[m.image]}" alt="${esc(m.text)}" loading="lazy">
       <div class="cap"><span class="tc">${tc(m.time)}</span> · frame ${m.frame}<br>${esc(m.text)}</div></div>`).join('');
-    app.insertAdjacentHTML('beforeend', sec('Worst moments', `<div class="moments">${html}</div><p class="note">Click a picture to see it full size. Frame grabs are taken by time, so they can be a frame away from the measured frame.</p>`));
+    app.insertAdjacentHTML('beforeend', sec(deepM.length ? 'Other moments to look at' : 'Worst moments', `<div class="moments">${html}</div><p class="note">Click a picture to see it full size. Frame grabs are taken by time, so they can be a frame away from the measured frame.</p>`));
   }
   const ev = R.moments.filter(m => !m.image || !IMG[m.image]);
   if (ev.length) app.insertAdjacentHTML('beforeend', sec('Events', `<table class="events"><tr><th>Time</th><th>Length</th><th>What</th></tr>${ev.map(m => `<tr><td class="mono">${tc(m.time)}</td><td>${m.duration != null ? n(m.duration, 2) + ' s' : ''}</td><td>${esc(m.text)}</td></tr>`).join('')}</table>`));
-  document.querySelectorAll('.moment img').forEach(im => im.onclick = () => { const z = $('#zoom'); $('img', z).src = im.src; z.style.display = 'grid'; });
+  document.querySelectorAll('.moment img, .deep img').forEach(im => im.onclick = () => { const z = $('#zoom'); $('img', z).src = im.src; z.style.display = 'grid'; });
+
+  // ---------- tips
+  if (AD && (AD.tips?.length || AD.command)) {
+    const rows = (AD.tips || []).map(t => `<tr><td class="caps" style="white-space:nowrap">${esc(t.area)}</td><td><b style="color:#fff">${esc(t.title)}</b><br>${esc(t.detail)}${t.setting ? `<div class="set">${esc(t.setting)}</div>` : ''}</td></tr>`).join('');
+    const cmd = AD.command ? `<div class="caps" style="margin-top:16px">Suggested FFmpeg command for this file</div><div class="cmd" id="cmd">${esc(AD.command)}<button class="btn small" onclick="navigator.clipboard.writeText(document.getElementById('cmd').firstChild.textContent);this.textContent='Copied'">Copy</button></div>` : '';
+    app.insertAdjacentHTML('beforeend', sec('Tips for a better encode', `<table class="events tips">${rows}</table>${cmd}${AD.commandNote ? `<p class="note">${esc(AD.commandNote)}</p>` : ''}<p class="note">Bitrates and settings are rules of thumb for clean distribution video; check the result by running SI FileScope on the new encode.</p>`, '', 'recommended settings'));
+  }
 
   // ---------- file details
   const fileTable = (m, title) => {
@@ -276,6 +344,7 @@ footer { text-align: center; color: var(--idle); font-size: 12px; }
   }
   cond.push(['Picture checks', `FFmpeg signalstats, blockdetect, blurdetect, freezedetect (-60 dB, 0.5 s), blackdetect (0.1 s), idet${nr.sampleEvery > 1 ? ` · blocking and blur sampled every ${nr.sampleEvery} frames` : ''}`]);
   cond.push(['Bands', 'Verdict words (Excellent 93+, Good 85+, Fair 75+) are guide bands, not a standard. Blockiness and blur have no absolute scale: compare moments within a file or similar files.']);
+  cond.push(['Decoding', esc(R.decoding) + ' · VMAF, PSNR, SSIM and CAMBI run on CPU threads (this FFmpeg has no CUDA VMAF)']);
   cond.push(['FFmpeg', esc(R.ffmpegVersion)]);
   cond.push(['Not covered', 'Judder, flicker and lip sync need someone to watch playback.']);
   app.insertAdjacentHTML('beforeend', sec('How this was measured', `<table class="kv">${cond.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`));
