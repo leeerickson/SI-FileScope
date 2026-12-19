@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="help.css">
 <script>window.TOKEN = "__TOKEN__";</script>
 </head>
 <body>
@@ -18,90 +19,187 @@
     <div class="wordmark"><span class="si">SI</span> <span class="nm">FileScope</span></div>
     <div class="byline"><span id="ver">v0</span> · BY <b>STREAMING IDIOT</b></div>
   </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-view="analyze" role="tab">Analyze</button>
+    <button class="tab" data-view="reports" role="tab">Reports <span class="count" id="repCount"></span></button>
+    <button class="tab" data-view="help" role="tab">Help</button>
+  </nav>
   <div class="spacer"></div>
   <div id="engine" class="chip" title="FFmpeg used for the measurements"><span class="dot idle"></span><span>Checking FFmpeg…</span></div>
+  <button class="btn icon helpbtn" data-help="quick-start" title="Help (F1)">?</button>
 </header>
 
-<div class="layout">
-  <main id="main">
-    <!-- new check -->
-    <section class="glass" id="setup">
-      <h2>New check<small>Whole-file quality report</small></h2>
-      <div class="field">
-        <label class="caps" for="file">Video to check</label>
-        <div class="row">
-          <input type="text" id="file" placeholder="Pick a video file, or paste its full path" spellcheck="false">
-          <button class="btn" id="pickFile">Browse…</button>
-        </div>
-        <div class="probe" id="fileInfo"></div>
-      </div>
-      <div class="field">
-        <label class="caps" for="ref">Original / master <span class="opt">optional</span></label>
-        <div class="row">
-          <input type="text" id="ref" placeholder="Add the source it was made from to measure VMAF, PSNR, SSIM and banding" spellcheck="false">
-          <button class="btn" id="pickRef">Browse…</button>
-          <button class="btn icon" id="clearRef" title="Remove the original" hidden>✕</button>
-        </div>
-        <div class="probe" id="refInfo"></div>
-      </div>
+<!-- ============================ ANALYZE ============================ -->
+<div class="view" id="v-analyze">
+  <div class="layout">
+    <main id="main">
 
-      <div class="opts">
-        <div class="opt-group" id="viewingGroup">
-          <div class="caps">Viewing <span class="hint" title="VMAF depends on screen size and distance. TV uses the 1080p model at 3 screen heights, and the 4K model at 1.5 screen heights for UHD. 4K TV (far) is a living-room TV at 3 screen heights. VMAF v0 is only for comparing with older v0 scores.">?</span></div>
-          <div class="seg" data-name="viewing">
-            <button data-v="Tv" class="on">TV</button><button data-v="TvFar">4K TV far</button><button data-v="Phone">Phone</button><button data-v="LegacyV0">VMAF v0</button>
+      <!-- setup: guided steps -->
+      <section id="setup">
+        <ol class="rail" id="rail">
+          <li data-s="1"><b>1</b><span>Video to check</span></li>
+          <li data-s="2"><b>2</b><span>Original <em>optional</em></span></li>
+          <li data-s="3"><b>3</b><span>Settings</span></li>
+          <li data-s="4"><b>4</b><span>Analyze</span></li>
+        </ol>
+
+        <div class="glass step" id="step1">
+          <div class="step-head">
+            <span class="num">1</span>
+            <div><h3>Choose the video to check</h3><p>The encode, transcode or delivery file you want to judge. Any common format: MP4, MOV, MXF, MKV, TS, ProRes, DNxHR, H.264, HEVC, AV1.</p></div>
+            <button class="link" data-help="files">How to pick files</button>
+          </div>
+          <div class="row">
+            <input type="text" id="file" placeholder="Browse for a video, or paste its full path and press Enter" spellcheck="false">
+            <button class="btn" id="pickFile">Browse…</button>
+          </div>
+          <div class="probe" id="fileInfo"></div>
+        </div>
+
+        <div class="glass step" id="step2">
+          <div class="step-head">
+            <span class="num">2</span>
+            <div><h3>Add the original <span class="opt">optional, recommended</span></h3><p>The master or mezzanine the video was made from. With it, FileScope scores every frame against the source with VMAF, PSNR, SSIM, MS-SSIM and CAMBI banding. Without it, you get the file checks only.</p></div>
+            <button class="link" data-help="full-vs-file">Full check or file check?</button>
+          </div>
+          <div class="row">
+            <input type="text" id="ref" placeholder="Browse for the original / master (leave empty for a file check)" spellcheck="false">
+            <button class="btn" id="pickRef">Browse…</button>
+            <button class="btn icon" id="clearRef" title="Remove the original" hidden>✕</button>
+          </div>
+          <div class="probe" id="refInfo"></div>
+          <div class="compat" id="compat" hidden></div>
+        </div>
+
+        <div class="glass step" id="step3">
+          <div class="step-head">
+            <span class="num">3</span>
+            <div><h3>Settings</h3><p>Defaults suit most HD and UHD deliveries. Each choice explains itself below; the Help tab has the full detail.</p></div>
+            <button class="link" data-help="settings">Settings explained</button>
+          </div>
+          <div class="opts">
+            <div class="opt-group" id="viewingGroup">
+              <div class="caps">Viewing condition <button class="hint" data-help="viewing" title="About viewing conditions">?</button></div>
+              <div class="seg" data-name="viewing">
+                <button data-v="Tv" class="on">TV</button><button data-v="TvFar">4K TV far</button><button data-v="Phone">Phone</button><button data-v="LegacyV0">VMAF v0</button>
+              </div>
+              <div class="explain" id="xViewing"></div>
+            </div>
+            <div class="opt-group">
+              <div class="caps">Loudness target <button class="hint" data-help="loudness" title="About loudness targets">?</button></div>
+              <div class="seg" data-name="loudness">
+                <button data-v="EbuR128" class="on">EBU R128 −23</button><button data-v="AtscA85">ATSC A/85 −24</button><button data-v="Streaming16">Web −16</button><button data-v="Streaming14">Web −14</button>
+              </div>
+              <div class="explain" id="xLoudness"></div>
+            </div>
+            <div class="opt-group">
+              <div class="caps">Picture checks <button class="hint" data-help="depth" title="About picture check depth">?</button></div>
+              <div class="seg" data-name="depth"><button data-v="Full" class="on">Every frame</button><button data-v="Fast">Fast</button></div>
+              <div class="explain" id="xDepth"></div>
+            </div>
+            <div class="opt-group">
+              <div class="caps">Options <button class="hint" data-help="options" title="About VMAF NEG and GPU decoding">?</button></div>
+              <div class="toggles">
+                <label class="toggle"><input type="checkbox" id="neg"><span></span>VMAF NEG</label>
+                <label class="toggle"><input type="checkbox" id="gpu" checked><span></span>GPU decoding</label>
+              </div>
+              <div class="explain" id="xOptions"></div>
+            </div>
           </div>
         </div>
-        <div class="opt-group">
-          <div class="caps">Loudness target</div>
-          <div class="seg" data-name="loudness">
-            <button data-v="EbuR128" class="on">EBU R128 −23</button><button data-v="AtscA85">ATSC A/85 −24</button><button data-v="Streaming16">Web −16</button><button data-v="Streaming14">Web −14</button>
+
+        <div class="glass step" id="step4">
+          <div class="step-head">
+            <span class="num">4</span>
+            <div><h3>Review and analyze</h3><p id="modeLine">Add a video to start.</p></div>
           </div>
+          <div class="plan" id="plan"></div>
+          <div class="go-row">
+            <div class="next" id="nextHint"></div>
+            <button class="btn go" id="go" disabled>Analyze</button>
+          </div>
+          <div class="err" id="err" hidden></div>
         </div>
-        <div class="opt-group">
-          <div class="caps">Picture checks <span class="hint" title="Full looks at every frame for blocking and blur. Fast samples about 5 frames a second, which is much quicker on long files. Freeze, black and level checks always look at every frame.">?</span></div>
-          <div class="seg" data-name="depth"><button data-v="Full" class="on">Every frame</button><button data-v="Fast">Fast</button></div>
+      </section>
+
+      <!-- running -->
+      <section class="glass" id="running" hidden>
+        <div class="run-head">
+          <div><div class="caps">Analyzing</div><div class="runfile" id="runFile"></div></div>
+          <button class="btn small" id="stop">Stop</button>
         </div>
-        <div class="opt-group">
-          <div class="caps">Extra <span class="hint" title="VMAF NEG ignores gains from sharpening and contrast boost. Useful when comparing encoders or pre-processing. It uses the v0 scale, so compare it only with other NEG scores.">?</span></div>
-          <label class="toggle"><input type="checkbox" id="neg"><span></span>VMAF NEG</label>
-          <label class="toggle" title="Decode the videos on the graphics card when it supports the codec: much faster for HEVC, AV1 and 4K. Falls back to the CPU per file."><input type="checkbox" id="gpu" checked><span></span>Use GPU</label>
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="runmeta"><span id="pct">0%</span><span id="speed"></span><span id="eta"></span></div>
+        <ol class="stages" id="stages"></ol>
+        <div class="caps logcap">FFmpeg log</div>
+        <pre class="log" id="log"></pre>
+        <p class="tip">You can keep using other apps. Stopping keeps nothing: the partial run is discarded. <button class="link" data-help="running">What happens during a run</button></p>
+      </section>
+
+      <!-- report -->
+      <section id="reportView" hidden>
+        <div class="toolbar">
+          <button class="btn" id="back">← New check</button>
+          <div class="rtitle" id="rTitle"></div>
+          <div class="spacer"></div>
+          <button class="btn small ghost" data-help="reading">How to read this report</button>
+          <button class="btn small accent" id="pdf">PDF white paper</button>
+          <a class="btn small" id="dlHtml" href="#">Report .html</a>
+          <a class="btn small" id="dlJson" href="#">Data .json</a>
+          <a class="btn small" id="dlCsv" href="#">Per-frame .csv</a>
+          <button class="btn small" id="reveal">Show folder</button>
         </div>
-      </div>
-      <div class="go-row">
-        <div class="mode" id="modeLine">Add a video to start.</div>
-        <button class="btn go" id="go" disabled>Analyze</button>
-      </div>
-      <div class="err" id="err" hidden></div>
-    </section>
+        <iframe id="frame" title="Report"></iframe>
+      </section>
+    </main>
 
-    <!-- running -->
-    <section class="glass" id="running" hidden>
-      <h2>Analyzing<small id="runFile"></small></h2>
-      <div class="stage" id="stage">Starting…</div>
-      <div class="bar"><i id="barFill"></i></div>
-      <div class="runmeta"><span id="pct">0%</span><span id="speed"></span><span id="eta"></span><button class="btn small" id="stop">Stop</button></div>
-    </section>
-
-    <!-- report -->
-    <section id="reportView" hidden>
-      <div class="toolbar">
-        <button class="btn" id="back">← New check</button>
-        <div class="spacer"></div>
-        <a class="btn small" id="dlHtml" href="#">Report .html</a>
-        <a class="btn small" id="dlJson" href="#">Data .json</a>
-        <a class="btn small" id="dlCsv" href="#">Per-frame .csv</a>
-        <button class="btn small" id="pdf">PDF report</button>
-        <button class="btn small" id="reveal">Show folder</button>
+    <aside id="side">
+      <div class="glass guide" id="guide">
+        <h2>Quick guide</h2>
+        <ol class="qg">
+          <li><b>Pick the video</b> you want to judge.</li>
+          <li><b>Add the original</b> it was made from to get VMAF, PSNR, SSIM and banding. Skip it for a file-only check.</li>
+          <li><b>Check the settings</b>: viewing condition for VMAF, loudness target for audio.</li>
+          <li><b>Press Analyze.</b> A 10-minute HD file takes a few minutes; 4K takes longer.</li>
+          <li><b>Read the verdict</b>, then the findings, charts and worst moments. Export the PDF white paper to share.</li>
+        </ol>
+        <button class="btn small ghost wide" data-help="quick-start">Full step-by-step guide</button>
       </div>
-      <iframe id="frame" title="Report"></iframe>
-    </section>
-  </main>
+      <div class="glass recent">
+        <h2>Recent reports <button class="link" id="allReports">See all</button></h2>
+        <div id="histList" class="hist"><div class="empty">Reports you make appear here.</div></div>
+      </div>
+    </aside>
+  </div>
+</div>
 
-  <aside class="glass" id="history">
-    <h2>Reports</h2>
-    <div id="histList" class="hist"><div class="empty">Reports you make appear here.</div></div>
-  </aside>
+<!-- ============================ REPORTS ============================ -->
+<div class="view" id="v-reports" hidden>
+  <div class="page">
+    <div class="page-head">
+      <div><h1>Reports</h1><p class="sub" id="repDir"></p></div>
+      <div class="spacer"></div>
+      <input type="text" id="repSearch" placeholder="Filter by file name or verdict" spellcheck="false">
+    </div>
+    <div class="glass tablewrap">
+      <table class="rtable">
+        <thead><tr><th></th><th>File</th><th>Verdict</th><th>Compared with</th><th>Made</th><th></th></tr></thead>
+        <tbody id="repRows"></tbody>
+      </table>
+      <div class="empty big" id="repEmpty" hidden>No reports yet. Go to <b>Analyze</b>, pick a video and press Analyze: the report is saved here automatically.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ HELP ============================ -->
+<div class="view" id="v-help" hidden>
+  <div class="helpwrap">
+    <nav class="toc glass" id="toc">
+      <input type="search" id="helpSearch" placeholder="Search help" spellcheck="false">
+      <div id="tocList"></div>
+    </nav>
+    <article class="help" id="helpBody"></article>
+  </div>
 </div>
 
 <!-- file browser, used when the host has no native file dialog -->
@@ -113,6 +211,7 @@
     <div class="row end"><button class="btn" id="brCancel">Cancel</button></div>
   </div>
 </div>
+<script src="help.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
