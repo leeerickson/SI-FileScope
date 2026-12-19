@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SI FileScope</title>
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="app.css">
+<script>window.TOKEN = "__TOKEN__";</script>
+</head>
+<body>
+<header class="top">
+  <div class="emblem"><img src="icon.svg" alt="" width="40" height="40"></div>
+  <div>
+    <div class="wordmark"><span class="si">SI</span> <span class="nm">FileScope</span></div>
+    <div class="byline"><span id="ver">v0</span> · BY <b>STREAMING IDIOT</b></div>
+  </div>
+  <div class="spacer"></div>
+  <div id="engine" class="chip" title="FFmpeg used for the measurements"><span class="dot idle"></span><span>Checking FFmpeg…</span></div>
+</header>
+
+<div class="layout">
+  <main id="main">
+    <!-- new check -->
+    <section class="glass" id="setup">
+      <h2>New check<small>Whole-file quality report</small></h2>
+      <div class="field">
+        <label class="caps" for="file">Video to check</label>
+        <div class="row">
+          <input type="text" id="file" placeholder="Pick a video file, or paste its full path" spellcheck="false">
+          <button class="btn" id="pickFile">Browse…</button>
+        </div>
+        <div class="probe" id="fileInfo"></div>
+      </div>
+      <div class="field">
+        <label class="caps" for="ref">Original / master <span class="opt">optional</span></label>
+        <div class="row">
+          <input type="text" id="ref" placeholder="Add the source it was made from to measure VMAF, PSNR, SSIM and banding" spellcheck="false">
+          <button class="btn" id="pickRef">Browse…</button>
+          <button class="btn icon" id="clearRef" title="Remove the original" hidden>✕</button>
+        </div>
+        <div class="probe" id="refInfo"></div>
+      </div>
+
+      <div class="opts">
+        <div class="opt-group" id="viewingGroup">
+          <div class="caps">Viewing <span class="hint" title="VMAF depends on screen size and distance. TV uses the 1080p model at 3 screen heights, and the 4K model at 1.5 screen heights for UHD. 4K TV (far) is a living-room TV at 3 screen heights. VMAF v0 is only for comparing with older v0 scores.">?</span></div>
+          <div class="seg" data-name="viewing">
+            <button data-v="Tv" class="on">TV</button><button data-v="TvFar">4K TV far</button><button data-v="Phone">Phone</button><button data-v="LegacyV0">VMAF v0</button>
+          </div>
+        </div>
+        <div class="opt-group">
+          <div class="caps">Loudness target</div>
+          <div class="seg" data-name="loudness">
+            <button data-v="EbuR128" class="on">EBU R128 −23</button><button data-v="AtscA85">ATSC A/85 −24</button><button data-v="Streaming16">Web −16</button><button data-v="Streaming14">Web −14</button>
+          </div>
+        </div>
+        <div class="opt-group">
+          <div class="caps">Picture checks <span class="hint" title="Full looks at every frame for blocking and blur. Fast samples about 5 frames a second, which is much quicker on long files. Freeze, black and level checks always look at every frame.">?</span></div>
+          <div class="seg" data-name="depth"><button data-v="Full" class="on">Every frame</button><button data-v="Fast">Fast</button></div>
+        </div>
+        <div class="opt-group">
+          <div class="caps">Extra <span class="hint" title="VMAF NEG ignores gains from sharpening and contrast boost. Useful when comparing encoders or pre-processing. It uses the v0 scale, so compare it only with other NEG scores.">?</span></div>
+          <label class="toggle"><input type="checkbox" id="neg"><span></span>VMAF NEG</label>
+          <label class="toggle" title="Decode the videos on the graphics card when it supports the codec: much faster for HEVC, AV1 and 4K. Falls back to the CPU per file."><input type="checkbox" id="gpu" checked><span></span>Use GPU</label>
+        </div>
+      </div>
+      <div class="go-row">
+        <div class="mode" id="modeLine">Add a video to start.</div>
+        <button class="btn go" id="go" disabled>Analyze</button>
+      </div>
+      <div class="err" id="err" hidden></div>
+    </section>
+
+    <!-- running -->
+    <section class="glass" id="running" hidden>
+      <h2>Analyzing<small id="runFile"></small></h2>
+      <div class="stage" id="stage">Starting…</div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="runmeta"><span id="pct">0%</span><span id="speed"></span><span id="eta"></span><button class="btn small" id="stop">Stop</button></div>
+    </section>
+
+    <!-- report -->
+    <section id="reportView" hidden>
+      <div class="toolbar">
+        <button class="btn" id="back">← New check</button>
+        <div class="spacer"></div>
+        <a class="btn small" id="dlHtml" href="#">Report .html</a>
+        <a class="btn small" id="dlJson" href="#">Data .json</a>
+        <a class="btn small" id="dlCsv" href="#">Per-frame .csv</a>
+        <button class="btn small" id="pdf">PDF report</button>
+        <button class="btn small" id="reveal">Show folder</button>
+      </div>
+      <iframe id="frame" title="Report"></iframe>
+    </section>
+  </main>
+
+  <aside class="glass" id="history">
+    <h2>Reports</h2>
+    <div id="histList" class="hist"><div class="empty">Reports you make appear here.</div></div>
+  </aside>
+</div>
+
+<!-- file browser, used when the host has no native file dialog -->
+<div class="modal" id="browser" hidden>
+  <div class="glass sheet">
+    <h2 id="brTitle">Pick a file</h2>
+    <div class="row"><button class="btn small" id="brUp">↑ Up</button><input type="text" id="brPath" spellcheck="false"></div>
+    <div class="brlist" id="brList"></div>
+    <div class="row end"><button class="btn" id="brCancel">Cancel</button></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

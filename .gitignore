@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+publish-cli/
+third_party/ffmpeg/*.exe
+third_party/ffmpeg/ffmpeg
+third_party/ffmpeg/ffprobe
+*.user
+.vs/

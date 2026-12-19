@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SIFileScope</AssemblyName>
+    <RootNamespace>FileScope.App</RootNamespace>
+    <Version>0.3.0</Version>
+    <Product>SI FileScope</Product>
+    <AssemblyTitle>SI FileScope</AssemblyTitle>
+    <Description>SI FileScope: whole-file video quality report (VMAF, PSNR, SSIM, banding, loudness)</Description>
+    <Company>Streaming Idiot</Company>
+    <Copyright>Copyright © 2026 Streaming Idiot</Copyright>
+    <ApplicationIcon>../../assets/FileScope.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <!-- FFmpeg + ffprobe with libvmaf (VMAF v1 models built in): put them in third_party/ffmpeg before building;
+         CI downloads them. They are embedded zipped and unpacked on first run. -->
+    <FfmpegDir>$(MSBuildProjectDirectory)/../../third_party/ffmpeg</FfmpegDir>
+    <FfmpegZip>$(MSBuildProjectDirectory)/obj/ffmpeg-bundle.zip</FfmpegZip>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <ProjectReference Include="../FileScope.Core/FileScope.Core.csproj" />
+  </ItemGroup>
+  <Target Name="ZipFfmpeg" BeforeTargets="PrepareForBuild" Condition="Exists('$(FfmpegDir)/ffmpeg.exe') And Exists('$(FfmpegDir)/ffprobe.exe')">
+    <MakeDir Directories="$(MSBuildProjectDirectory)/obj/ffstage" />
+    <Copy SourceFiles="$(FfmpegDir)/ffmpeg.exe;$(FfmpegDir)/ffprobe.exe" DestinationFolder="$(MSBuildProjectDirectory)/obj/ffstage" SkipUnchangedFiles="true" />
+    <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)/obj/ffstage" DestinationFile="$(FfmpegZip)" Overwrite="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(FfmpegZip)" LogicalName="ffmpeg-bundle.zip" />
+    </ItemGroup>
+  </Target>
+</Project>

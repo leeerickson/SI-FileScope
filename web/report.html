@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600&family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/*__THEME__*/
+.wrap { max-width: 1180px; margin: 0 auto; padding: 22px 24px 60px; display: grid; gap: 18px; }
+.hero { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+.ring { width: 148px; height: 148px; position: relative; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring .big { font: 600 40px/1 var(--title); color: #fff; }
+.ring .lab { font: 600 10px var(--title); letter-spacing: .16em; color: var(--value); text-transform: uppercase; margin-top: 4px; }
+.badge { width: 148px; height: 148px; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 6px solid; font: 600 15px/1.2 var(--title); text-transform: uppercase; letter-spacing: .08em; padding: 10px; }
+.verdict { font: 600 28px/1.15 var(--title); margin: 0; }
+.fname { font-size: 15px; color: #fff; word-break: break-all; margin: 4px 0 6px; }
+.fname .vs { color: var(--value); }
+.headline { color: var(--text); margin: 0; max-width: 760px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--control); border: 1px solid #3a3664; border-radius: 12px; padding: 10px 12px; }
+.tile .k { font: 600 10px var(--title); text-transform: uppercase; letter-spacing: .14em; color: var(--value); }
+.tile .v { font: 600 22px/1.25 var(--body); color: #fff; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 11.5px; color: var(--value); }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.findings li { display: flex; gap: 10px; align-items: baseline; }
+.findings .area { font: 600 11px var(--title); text-transform: uppercase; letter-spacing: .1em; color: var(--value); min-width: 92px; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.charts .wide { grid-column: 1 / -1; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart .tip { position: absolute; pointer-events: none; background: #0f0e1f; border: 1px solid var(--bezel); border-radius: 8px; padding: 6px 9px; font-size: 12px; white-space: nowrap; display: none; z-index: 2; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.chart .tip b { color: #fff; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--value); margin: -4px 0 6px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend i.dash { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px) !important; }
+.note { font-size: 12px; color: var(--value); margin: 6px 0 0; }
+.moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.moment { background: var(--control); border: 1px solid #3a3664; border-radius: 12px; overflow: hidden; }
+.moment img { width: 100%; display: block; cursor: zoom-in; background: #000; }
+.moment .cap { padding: 8px 12px 10px; font-size: 13px; }
+.moment .tc { font: 600 12px var(--mono); color: var(--a1); }
+.moment .pair { display: flex; justify-content: space-between; font: 600 10px var(--title); letter-spacing: .14em; text-transform: uppercase; color: var(--value); padding: 6px 12px 0; }
+.events { width: 100%; border-collapse: collapse; font-size: 13px; }
+.events td, .events th { padding: 5px 8px; border-bottom: 1px solid #2c2950; text-align: left; vertical-align: top; }
+.events th { font: 600 10px var(--title); text-transform: uppercase; letter-spacing: .14em; color: var(--value); }
+table.kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.kv td { padding: 5px 8px; border-bottom: 1px solid #2c2950; vertical-align: top; }
+table.kv td:first-child { color: var(--value); width: 30%; }
+table.kv th { text-align: left; padding: 5px 8px; font: 600 11px var(--title); letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.zoom { position: fixed; inset: 0; background: rgba(8,7,20,.92); display: none; place-items: center; z-index: 9; cursor: zoom-out; padding: 20px; }
+.zoom img { max-width: 100%; max-height: 100%; }
+details summary { cursor: pointer; color: var(--value); }
+.cause { border-left: 3px solid var(--warn); padding: 8px 0 8px 14px; margin: 0 0 12px; }
+.cause.error { border-color: var(--error); } .cause.info { border-color: var(--info); }
+.cause h3 { margin: 0 0 4px; font: 600 15px var(--body); color: #fff; }
+.cause .ev { font-size: 12.5px; color: var(--value); margin-top: 4px; }
+.cause .ev b { color: var(--text); font-weight: 600; }
+.summary { font-size: 15px; color: #fff; margin: 0 0 14px; }
+.deep { background: var(--control); border: 1px solid #3a3664; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+.deep .hd { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.deep .hd .score { font: 600 26px var(--title); color: #fff; }
+.deep .hd .tc { font: 600 14px var(--mono); color: var(--a1); }
+.deep .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.deep .imgs figure { margin: 0; }
+.deep .imgs figure.full { grid-column: 1 / -1; }
+.deep img { width: 100%; display: block; border-radius: 6px; cursor: zoom-in; background: #000; image-rendering: pixelated; }
+.deep figcaption { font-size: 11.5px; color: var(--value); margin-top: 4px; }
+.deep .cols { display: grid; grid-template-columns: minmax(260px, 1fr) 1.4fr; gap: 16px; margin-top: 12px; }
+.deep table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.deep td, .deep th { padding: 3px 6px; border-bottom: 1px solid #3a3664; text-align: right; }
+.deep td:first-child, .deep th:first-child { text-align: left; color: var(--value); }
+.deep th { font: 600 10px var(--title); letter-spacing: .12em; text-transform: uppercase; color: var(--value); }
+.deep ul { margin: 0; padding-left: 18px; } .deep li { margin-bottom: 6px; }
+.tips td { vertical-align: top; }
+.tips .set { font-family: var(--mono); font-size: 12px; color: var(--a1); white-space: pre-wrap; word-break: break-word; }
+.cmd { position: relative; background: #0f0e1f; border: 1px solid var(--bezel); border-radius: 10px; padding: 14px 84px 14px 16px; font: 12.5px/1.6 var(--mono); color: #e8ffd0; white-space: pre-wrap; word-break: break-all; margin-top: 8px; }
+.cmd button { position: absolute; top: 8px; right: 8px; }
+@media (max-width: 860px) { .deep .imgs, .deep .cols { grid-template-columns: 1fr; } }
+footer { text-align: center; color: var(--idle); font-size: 12px; }
+@media (max-width: 860px) { .charts, .two { grid-template-columns: 1fr; } .hero { grid-template-columns: 1fr; } }
+@media print { body { background: #fff; } .glass { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="emblem">__ICON__</div>
+  <div>
+    <div class="wordmark"><span class="si">SI</span> <span class="nm">FileScope</span></div>
+    <div class="byline"><span id="ver"></span> · BY <b>STREAMING IDIOT</b></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="meta" id="meta"></div>
+</header>
+<main class="wrap" id="app"></main>
+<div class="zoom" id="zoom" onclick="this.style.display='none'"><img alt=""></div>
+<script>
+/*__DATA__*/
+(function () {
+  const R = window.REPORT.report, IMG = window.REPORT.images || {};
+  const S = R.series || { time: [], values: {} };
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const n = (v, d = 1) => v == null || Number.isNaN(v) ? '–' : Number(v).toFixed(d);
+  const tc = t => { t = Math.max(0, t || 0); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = Math.floor(t % 60), ds = Math.floor((t % 1) * 10); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0') + '.' + ds; };
+  const dur = t => { t = Math.round(t || 0); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return h ? `${h} h ${m} min` : m ? `${m} min ${s} s` : `${s} s`; };
+  const mb = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
+  const kbps = k => k >= 1000 ? (k / 1000).toFixed(1) + ' Mb/s' : Math.round(k) + ' kb/s';
+  const C1 = '#7fb020', C2 = '#4f9ee8';
+  if (/[?&]embed=1/.test(location.search)) document.querySelector('header.top').style.display = 'none';
+  $('#ver').textContent = 'v' + R.version;
+  $('#meta').innerHTML = `Report made ${esc(new Date(R.created).toLocaleString())}<br>Analysis took ${dur(R.analysisSeconds)}`;
+
+  const fr = R.fullRef, nr = R.noRef || {}, br = R.bitrate, au = R.audio || [], v = R.file.video || {};
+  const app = $('#app');
+  const sec = (title, inner, cls = '', sub = '') => `<section class="glass ${cls}"><h2>${title}${sub ? `<small>${sub}</small>` : ''}</h2>${inner}</section>`;
+
+  // ---------- hero
+  let gauge;
+  const lvlColor = { ok: 'var(--ok)', warn: 'var(--warn)', error: 'var(--error)', info: 'var(--info)' }[R.verdictLevel] || 'var(--ok)';
+  if (fr && fr.vmafAvailable) {
+    const max = fr.model.includes('3d0h_2160') ? 110 : 100, f = Math.max(0, Math.min(1, fr.vmaf.mean / max)), c = 2 * Math.PI * 64;
+    gauge = `<div class="ring"><svg viewBox="0 0 148 148"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#c8f53a"/><stop offset="1" stop-color="#2fb85a"/></linearGradient></defs>
+      <circle cx="74" cy="74" r="64" fill="none" stroke="#2b2848" stroke-width="12"/>
+      <circle cx="74" cy="74" r="64" fill="none" stroke="url(#gg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c * f} ${c}"/></svg>
+      <div class="in"><div class="big num">${n(fr.vmaf.mean)}</div><div class="lab">VMAF</div></div></div>`;
+  } else gauge = `<div class="badge" style="border-color:${lvlColor};color:${lvlColor}">${esc(R.verdict)}</div>`;
+  const refName = R.reference ? ` <span class="vs">compared with</span> ${esc(R.reference.name)}` : '';
+  app.insertAdjacentHTML('beforeend', `<section class="glass hero">${gauge}<div>
+     <div class="caps">${fr ? 'Quality against the original' : 'File check, no reference'}</div>
+     <h1 class="verdict" style="color:${lvlColor}">${esc(R.verdict)}</h1>
+     <div class="fname">${esc(R.file.name)}${refName}</div>
+     <p class="headline">${esc(R.headline)}</p></div></section>`);
+
+  // ---------- key numbers
+  const tiles = [];
+  const T = (k, val, s = '') => tiles.push(`<div class="tile"><div class="k">${k}</div><div class="v">${val}</div><div class="s">${s}</div></div>`);
+  if (fr && fr.vmafAvailable) {
+    T('VMAF mean', n(fr.vmaf.mean), `harmonic ${n(fr.vmaf.harmonicMean)}`);
+    T('VMAF worst 5%', n(fr.vmaf.p5), `lowest ${n(fr.vmaf.min)}`);
+    if (fr.neg) T('VMAF NEG', n(fr.neg.mean), 'v0.6.1, own scale');
+  }
+  if (fr) {
+    T('PSNR (Y)', n(fr.psnrY.mean, 2) + ' dB', `YUV 6:1:1 ${n(fr.psnrYuv, 2)} dB`);
+    T('SSIM', n(fr.ssim.mean, 4), `lowest ${n(fr.ssim.min, 4)}`);
+    T('MS-SSIM', n(fr.msSsim.mean, 4), `lowest ${n(fr.msSsim.min, 4)}`);
+    T('Banding (CAMBI)', n(fr.cambi.mean, 2), `max ${n(fr.cambi.max, 1)} · 5 = noticeable`);
+  }
+  if (br) T('Video bitrate', kbps(br.averageKbps), `peak ${kbps(br.peakKbps)} (1 s)`);
+  if (br && br.keyframes) T('GOP', n(br.avgGopSeconds, 2) + ' s', `${br.avgGopFrames} frames · ${br.fixedGop ? 'fixed' : 'varies ' + n(br.minGopSeconds, 2) + '–' + n(br.maxGopSeconds, 2) + ' s'}`);
+  if (au[0]) T('Loudness', (au[0].integrated == null || au[0].integrated < -70 ? 'silent' : n(au[0].integrated) + ' LUFS'), `LRA ${n(au[0].lra)} LU · TP ${n(au[0].truePeak)} dBTP`);
+  T('Luma range', `${n(nr.yMin, 0)}–${n(nr.yMax, 0)}`, `legal 16–235 · ${n(nr.outOfRangeFramesPct, 1)}% frames over 1% out`);
+  if (nr.block) T('Blockiness', n(nr.block.mean, 1), `worst ${n(nr.block.max, 1)} · relative`);
+  if (nr.blur) T('Blur', n(nr.blur.mean, 2), `worst ${n(nr.blur.max, 2)} · relative`);
+  T('Duration', dur(R.file.duration), `${R.file.estimatedFrames} frames · ${mb(R.file.size)}`);
+  app.insertAdjacentHTML('beforeend', sec('Key numbers', `<div class="tiles">${tiles.join('')}</div>`));
+
+  // ---------- findings
+  const fl = R.findings.map(f => `<li><span class="dot ${f.level}" title="${f.level}"></span><span class="area">${esc(f.area)}</span><span>${esc(f.text)}</span></li>`).join('');
+  app.insertAdjacentHTML('beforeend', sec('What we found', `<ul class="findings">${fl || '<li>Nothing to report.</li>'}</ul>`));
+
+  // ---------- why it scored as it did
+  const AD = R.advice;
+  if (AD) {
+    const causes = (AD.causes || []).map(c => `<div class="cause ${c.severity}"><h3>${esc(c.title)}</h3><div>${esc(c.detail)}</div>
+      <div class="ev"><b>Measured:</b> ${esc(c.evidence)}${c.impact != null ? ` <b>Costs about ${n(c.impact)} VMAF points</b> where it happens.` : ''}</div></div>`).join('');
+    app.insertAdjacentHTML('beforeend', sec(fr ? 'Why it scored this way' : 'What holds this file back', `<p class="summary">${esc(AD.summary)}</p>${causes}`));
+  }
+
+  // ---------- charts (one value per second; hover for readouts)
+  const charts = [];
+  const vals = k => S.values[k];
+  if (fr && vals('vmaf')) {
+    const max = fr.model.includes('3d0h_2160') ? 110 : 100;
+    const ser = [{ k: 'vmaf', label: 'VMAF (' + fr.model + ')', c: C1 }];
+    if (vals('neg')) ser.push({ k: 'neg', label: 'VMAF NEG (v0.6.1)', c: C2, dash: true });
+    charts.push({ title: 'Quality over time', sub: 'VMAF, average of each second', wide: true, ser, min: 0, max, fmt: x => n(x), ref: [{ y: fr.vmaf.mean, label: 'mean ' + n(fr.vmaf.mean) }] });
+  }
+  if (fr && vals('psnr_y')) charts.push({ title: 'PSNR', sub: 'luma, dB', ser: [{ k: 'psnr_y', label: 'PSNR Y', c: C1 }], auto: true, fmt: x => n(x, 2) + ' dB' });
+  if (fr && vals('cambi')) charts.push({ title: 'Banding', sub: 'CAMBI, worst frame of each second', ser: [{ k: 'cambi', label: 'CAMBI', c: C1 }], min: 0, max: Math.max(6, Math.ceil(fr.cambi.max + 1)), fmt: x => n(x, 2), ref: [{ y: 5, label: 'noticeable' }] });
+  if (vals('kbps')) charts.push({ title: 'Video bitrate', sub: 'per second · ticks are keyframes', wide: !fr, ser: [{ k: 'kbps', label: 'Bitrate', c: C1, bars: true }], min: 0, auto: true, fmt: kbps, axis: x => (x / 1000).toFixed(1), unit: 'Mb/s', ref: br ? [{ y: br.averageKbps, label: 'avg ' + kbps(br.averageKbps) }] : [] });
+  if (vals('loud_s')) {
+    const t = au[0].targetLufs;
+    charts.push({ title: 'Loudness', sub: 'short-term (3 s), first audio track', ser: [{ k: 'loud_s', label: 'Short-term', c: C1 }], min: -50, max: 0, fmt: x => n(x) + ' LUFS', ref: t != null ? [{ y: t, label: 'target ' + t }] : [], band: t != null ? [t - 1, t + 1] : null });
+  }
+  if (vals('yavg')) charts.push({ title: 'Picture brightness', sub: 'average luma, 8-bit scale', ser: [{ k: 'yavg', label: 'Average luma', c: C1 }], min: 0, max: 255, fmt: x => n(x, 0), ref: [{ y: 16, label: 'black 16' }, { y: 235, label: 'white 235' }] });
+  if (vals('brng') && nr.maxBrngPct > 0.01) charts.push({ title: 'Out of broadcast range', sub: '% of pixels, worst frame of each second', ser: [{ k: 'brng', label: 'Out of range', c: C1 }], min: 0, auto: true, fmt: x => n(x, 2) + '%' });
+  if (vals('block')) charts.push({ title: 'Blockiness', sub: 'no reference, compare within the file', ser: [{ k: 'block', label: 'Blockiness', c: C1 }], auto: true, fmt: x => n(x, 1) });
+  if (vals('blur')) charts.push({ title: 'Blur', sub: 'no reference, compare within the file', ser: [{ k: 'blur', label: 'Blur', c: C1 }], auto: true, fmt: x => n(x, 2) });
+
+  const box = document.createElement('div'); box.className = 'charts';
+  for (const ch of charts) {
+    const el = document.createElement('section'); el.className = 'glass' + (ch.wide ? ' wide' : '');
+    const legend = ch.ser.length > 1 ? `<div class="legend">${ch.ser.map(s => `<span><i class="${s.dash ? 'dash' : ''}" style="background:${s.c};color:${s.c}"></i>${esc(s.label)}</span>`).join('')}</div>` : '';
+    el.innerHTML = `<h2>${esc(ch.title)}<small>${esc(ch.sub)}</small></h2>${legend}<div class="chart"></div>`;
+    box.appendChild(el);
+    requestAnimationFrame(() => draw($('.chart', el), ch));
+  }
+  app.appendChild(box);
+
+  function draw(host, ch) {
+    const W = Math.max(300, host.clientWidth), H = ch.wide ? 220 : 180, L = 46, Rm = 10, Tm = 8, B = 24;
+    const xs = S.time, N = xs.length; if (!N) return;
+    let lo = ch.min, hi = ch.max;
+    if (ch.auto || lo == null || hi == null) {
+      const all = ch.ser.flatMap(s => (vals(s.k) || []).filter(x => x != null && isFinite(x)));
+      (ch.ref || []).forEach(r => all.push(r.y));
+      const mn = Math.min(...all), mx = Math.max(...all);
+      if (lo == null) { lo = mn - (mx - mn) * 0.08; }
+      if (hi == null || ch.auto) hi = mx + (mx - mn) * 0.08 || mx + 1;
+      if (lo === hi) { lo -= 1; hi += 1; }
+    }
+    const bars = ch.ser.some(se => se.bars), inset = bars ? (W - L - Rm) / N / 2 : 0;
+    const X = i => L + inset + (W - L - Rm - 2 * inset) * (N === 1 ? 0.5 : i / (N - 1)), Y = y => Tm + (H - Tm - B) * (1 - (y - lo) / (hi - lo));
+    const ticks = []; const step = nice((hi - lo) / 4);
+    for (let y = Math.ceil(lo / step) * step; y <= hi + 1e-9; y += step) ticks.push(y);
+    const tstep = nice(N / 6) || 1;
+    let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+    for (const y of ticks) s += `<line x1="${L}" x2="${W - Rm}" y1="${Y(y)}" y2="${Y(y)}" stroke="#2c2950"/><text x="${L - 6}" y="${Y(y) + 4}" fill="#8f8bb0" font-size="11" text-anchor="end">${ch.axis ? ch.axis(y) : ch.fmt(y).replace(/ (dB|LUFS|%)$/, '')}</text>`;
+    if (ch.unit) s += `<text x="${L - 6}" y="${Tm - 1}" fill="#8f8bb0" font-size="10" text-anchor="end">${ch.unit}</text>`;
+    for (let i = 0; i < N; i += tstep) s += `<text x="${X(i)}" y="${H - 6}" fill="#8f8bb0" font-size="11" text-anchor="middle">${tc(xs[i]).replace(/\.\d$/, '')}</text>`;
+    if (ch.band) s += `<rect x="${L}" width="${W - L - Rm}" y="${Y(Math.min(hi, ch.band[1]))}" height="${Math.max(0, Y(Math.max(lo, ch.band[0])) - Y(Math.min(hi, ch.band[1])))}" fill="#5ee08a" opacity=".08"/>`;
+    if (ch.ser[0].k === 'kbps' && br && br.keyTimes) for (const kt of br.keyTimes) { const x = L + inset + (W - L - Rm - 2 * inset) * (N === 1 ? 0.5 : kt / (N - 1)); if (x <= W - Rm) s += `<line x1="${x}" x2="${x}" y1="${H - B}" y2="${H - B - 6}" stroke="#a9a5c4"/>`; }
+    for (const se of ch.ser) {
+      const d = vals(se.k) || [];
+      if (se.bars) {
+        const bw = Math.max(1, (W - L - Rm) / N - (N < 120 ? 2 : 0));
+        // bars are drawn before the reference lines' labels are, so those stay readable
+        d.forEach((y, i) => { if (y == null) return; const top = Y(Math.min(hi, y)); s += `<rect x="${X(i) - bw / 2}" y="${top}" width="${bw}" height="${Math.max(0, Y(Math.max(lo, 0)) - top)}" fill="${se.c}" rx="${bw > 6 ? 2 : 0}"/>`; });
+      } else {
+        let p = '', pen = false;
+        d.forEach((y, i) => { if (y == null || !isFinite(y)) { pen = false; return; } p += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(Math.max(lo, Math.min(hi, y))).toFixed(1); pen = true; });
+        s += `<path d="${p}" fill="none" stroke="${se.c}" stroke-width="2" stroke-linejoin="round" ${se.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+      }
+    }
+    for (const r of ch.ref || []) if (r.y >= lo && r.y <= hi) s += `<line x1="${L}" x2="${W - Rm}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="#a9a5c4" stroke-dasharray="3 4" opacity=".7"/><text x="${W - Rm - 4}" y="${Y(r.y) - 5}" fill="#d4d1e6" font-size="11" text-anchor="end" stroke="#16152a" stroke-width="4" paint-order="stroke">${esc(r.label)}</text>`;
+    // worst moments on the quality chart
+    if (ch.ser[0].k === 'vmaf') for (const m of R.moments.filter(m => m.kind === 'vmaf')) {
+      const i = Math.min(N - 1, Math.floor(m.time)); s += `<circle cx="${X(i)}" cy="${Y(Math.max(lo, m.value))}" r="5" fill="none" stroke="#ff5c6c" stroke-width="2"/>`;
+    }
+    s += `<line class="cx" x1="0" x2="0" y1="${Tm}" y2="${H - B}" stroke="#6fe3ff" opacity="0"/><rect x="${L}" y="0" width="${W - L - Rm}" height="${H}" fill="transparent"/></svg><div class="tip"></div>`;
+    host.innerHTML = s;
+    const svg = $('svg', host), tip = $('.tip', host), cx = $('.cx', host);
+    svg.addEventListener('mousemove', e => {
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
+      const i = Math.max(0, Math.min(N - 1, Math.round((x - L) / (W - L - Rm) * (N - 1))));
+      cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', '.6');
+      tip.innerHTML = `<b>${tc(xs[i])}</b><br>` + ch.ser.map(se => `${esc(se.label)}: <b>${ch.fmt((vals(se.k) || [])[i])}</b>`).join('<br>');
+      tip.style.display = 'block';
+      const px = X(i) * r.width / W; tip.style.left = (px > r.width - 180 ? px - tip.offsetWidth - 12 : px + 12) + 'px'; tip.style.top = '6px';
+    });
+    svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; cx.setAttribute('opacity', '0'); });
+  }
+  function nice(x) { if (!(x > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+  window.addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(() => { document.querySelectorAll('.charts .chart').forEach((h, k) => draw(h, charts[k])); }, 150); });
+
+  // ---------- low-scoring moments in detail (with an original)
+  const deepM = R.moments.filter(m => m.heat || m.crop).sort((a, b) => (a.kind === 'banding') - (b.kind === 'banding') || a.value - b.value);
+  if (deepM.length) {
+    const row = (label, v, avg, d = 1, unit = '') => v == null ? '' : `<tr><td>${label}</td><td>${n(v, d)}${unit}</td><td>${avg == null ? '' : n(avg, d) + unit}</td></tr>`;
+    const html = deepM.map(m => {
+      const M = m.metrics || {};
+      const head = m.kind === 'banding' ? `<span class="score">CAMBI ${n(m.value)}</span>` : `<span class="score">${fr.vmafAvailable ? 'VMAF ' + n(M.vmaf) : 'PSNR ' + n(M.psnr_y) + ' dB'}</span>`;
+      const crop = M.crop_w != null ? `${M.crop_w}×${M.crop_h} at x ${M.crop_x}, y ${M.crop_y}${M.crop_zoom > 1 ? `, shown ${M.crop_zoom}× (nearest)` : ', 1:1'}` : '';
+      const table = `<table><tr><th>At this frame</th><th>Here</th><th>File avg</th></tr>
+        ${fr.vmafAvailable ? row('VMAF', M.vmaf, M.vmaf_file_mean) : ''}${row('VMAF NEG', M.neg, null)}
+        ${row('PSNR Y', M.psnr_y, M.psnr_y_file_mean, 2, ' dB')}${row('PSNR Cb / Cr', M.psnr_cb, null, 2, ' dB').replace('</td><td></td></tr>', ` / ${n(M.psnr_cr, 2)} dB</td><td></td></tr>`)}
+        ${row('SSIM', M.ssim, null, 4)}${row('MS-SSIM', M.ms_ssim, null, 4)}${row('CAMBI (banding)', M.cambi, null, 2)}
+        ${row('Motion', M.motion, M.motion_file_mean, 1)}${row('Bitrate, this second', M.kbps_this_second != null ? M.kbps_this_second / 1000 : null, M.kbps_file_mean != null ? M.kbps_file_mean / 1000 : null, 2, ' Mb/s')}
+        ${row('Blockiness', M.block, M.block_file_mean, 1)}${row('Blur', M.blur, M.blur_file_mean, 2)}${row('Average luma', M.luma_avg, null, 0)}
+        ${M.frames_since_keyframe != null ? `<tr><td>GOP position</td><td>${M.frames_since_keyframe}${M.gop_frames ? ' of ' + M.gop_frames : ''}</td><td></td></tr>` : ''}
+        ${M.error_concentration != null ? `<tr><td>Worst area vs average error</td><td>${n(M.error_concentration)}×</td><td></td></tr>` : ''}</table>`;
+      return `<div class="deep"><div class="hd">${head}<span class="tc">${tc(m.time)}</span><span>frame ${m.frame}${m.region ? ' · worst area: ' + esc(m.region) : ''}</span></div>
+        <div class="imgs">
+          ${m.image && IMG[m.image] ? `<figure class="full"><img src="${IMG[m.image]}" alt=""><figcaption>Original (left) and this file (right), whole frame</figcaption></figure>` : ''}
+          ${m.heat && IMG[m.heat] ? `<figure><img src="${IMG[m.heat]}" alt=""><figcaption>Error map: difference from the original, ×6 (dark blue none, through green and yellow, to red most)</figcaption></figure>` : ''}
+          ${m.crop && IMG[m.crop] ? `<figure><img src="${IMG[m.crop]}" alt=""><figcaption>Worst area, original | this file: ${crop}</figcaption></figure>` : ''}
+        </div>
+        <div class="cols">${table}<div><div class="caps" style="margin-bottom:6px">Why it's low here</div><ul>${(m.why || []).map(w => `<li>${esc(w)}</li>`).join('')}</ul></div></div></div>`;
+    }).join('');
+    app.insertAdjacentHTML('beforeend', sec('Lowest-scoring moments in detail', html + '<p class="note">Click any picture for full size. Times are on this file\u2019s timeline; frame grabs are taken by time and can be a frame away from the measured frame.</p>', '', 'worst first'));
+  }
+
+  // ---------- moments
+  const rank = { vmaf: 0, banding: 1, freeze: 2, levels: 3, block: 4 };
+  const withImg = R.moments.filter(m => m.image && IMG[m.image] && !m.heat && !m.crop).sort((a, b) => (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9) || (a.kind === 'vmaf' ? a.value - b.value : a.time - b.time));
+  if (withImg.length) {
+    const html = withImg.map(m => `<div class="moment">${m.kind === 'vmaf' || m.kind === 'banding' ? '<div class="pair"><span>Original</span><span>This file</span></div>' : ''}
+      <img src="${IMG[m.image]}" alt="${esc(m.text)}" loading="lazy">
+      <div class="cap"><span class="tc">${tc(m.time)}</span> · frame ${m.frame}<br>${esc(m.text)}</div></div>`).join('');
+    app.insertAdjacentHTML('beforeend', sec(deepM.length ? 'Other moments to look at' : 'Worst moments', `<div class="moments">${html}</div><p class="note">Click a picture to see it full size. Frame grabs are taken by time, so they can be a frame away from the measured frame.</p>`));
+  }
+  const ev = R.moments.filter(m => !m.image || !IMG[m.image]);
+  if (ev.length) app.insertAdjacentHTML('beforeend', sec('Events', `<table class="events"><tr><th>Time</th><th>Length</th><th>What</th></tr>${ev.map(m => `<tr><td class="mono">${tc(m.time)}</td><td>${m.duration != null ? n(m.duration, 2) + ' s' : ''}</td><td>${esc(m.text)}</td></tr>`).join('')}</table>`));
+  document.querySelectorAll('.moment img, .deep img').forEach(im => im.onclick = () => { const z = $('#zoom'); $('img', z).src = im.src; z.style.display = 'grid'; });
+
+  // ---------- tips
+  if (AD && (AD.tips?.length || AD.command)) {
+    const rows = (AD.tips || []).map(t => `<tr><td class="caps" style="white-space:nowrap">${esc(t.area)}</td><td><b style="color:#fff">${esc(t.title)}</b><br>${esc(t.detail)}${t.setting ? `<div class="set">${esc(t.setting)}</div>` : ''}</td></tr>`).join('');
+    const cmd = AD.command ? `<div class="caps" style="margin-top:16px">Suggested FFmpeg command for this file</div><div class="cmd" id="cmd">${esc(AD.command)}<button class="btn small" onclick="navigator.clipboard.writeText(document.getElementById('cmd').firstChild.textContent);this.textContent='Copied'">Copy</button></div>` : '';
+    app.insertAdjacentHTML('beforeend', sec('Tips for a better encode', `<table class="events tips">${rows}</table>${cmd}${AD.commandNote ? `<p class="note">${esc(AD.commandNote)}</p>` : ''}<p class="note">Bitrates and settings are rules of thumb for clean distribution video; check the result by running SI FileScope on the new encode.</p>`, '', 'recommended settings'));
+  }
+
+  // ---------- file details
+  const fileTable = (m, title) => {
+    if (!m) return '';
+    const vv = m.video || {};
+    const rows = [
+      ['File', esc(m.name)], ['Container', esc(m.format)], ['Size', mb(m.size)], ['Duration', `${tc(m.duration)} (${dur(m.duration)})`],
+      ['Overall bitrate', m.bitRate ? kbps(m.bitRate / 1000) : '–'],
+      ['Video', esc(`${(vv.codec || '').toUpperCase()} ${vv.profile || ''}`)],
+      ['Frame size', `${vv.width}×${vv.height}${vv.dar ? ' (' + esc(vv.dar) + ')' : ''}`],
+      ['Frame rate', `${n(vv.fps, 3)} fps${vv.variableFrameRate ? ' (variable)' : ''}`],
+      ['Scan', esc(vv.fieldOrder || 'unknown')],
+      ['Pixel format', `${esc(vv.pixFmt)} · ${vv.bitDepth}-bit`],
+      ['Color', esc(`${vv.colorPrimaries || '?'} / ${vv.colorTransfer || '?'} / ${vv.colorSpace || '?'} · ${vv.colorRange === 'pc' ? 'full' : vv.colorRange === 'tv' ? 'limited' : '?'} range`)],
+      ...m.audio.map((a, i) => [`Audio ${i + 1}`, esc(`${a.codec.toUpperCase()} ${a.channelLayout || a.channels + ' ch'} ${(a.sampleRate / 1000).toFixed(1)} kHz${a.bitRate ? ' · ' + kbps(a.bitRate / 1000) : ''}${a.language && a.language !== 'und' ? ' · ' + a.language : ''}`)]),
+    ];
+    return `<table class="kv"><tr><th colspan="2">${title}</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+  };
+  app.insertAdjacentHTML('beforeend', sec('Files', R.reference ? `<div class="two">${fileTable(R.file, 'Checked file')}${fileTable(R.reference, 'Reference')}</div>` : fileTable(R.file, 'Checked file')));
+
+  // ---------- audio detail
+  if (au.length) {
+    const rows = au.map(a => `<tr><td>${esc(a.description)}</td><td class="num">${a.integrated == null || a.integrated < -70 ? 'silent' : n(a.integrated) + ' LUFS'}</td><td class="num">${n(a.lra)} LU</td><td class="num">${n(a.truePeak)} dBTP</td><td class="num">${n(a.maxShortTerm)}</td><td>${a.silences.length}</td></tr>`).join('');
+    app.insertAdjacentHTML('beforeend', sec('Audio', `<table class="events"><tr><th>Track</th><th>Integrated</th><th>Range</th><th>True peak</th><th>Max short-term</th><th>Silent gaps</th></tr>${rows}</table><p class="note">Target: ${esc(au[0].targetName)}. Loudness per ITU-R BS.1770 (FFmpeg ebur128).</p>`, '', ''));
+  }
+
+  // ---------- conditions
+  const cond = [];
+  if (fr) {
+    cond.push(['VMAF model', fr.vmafAvailable ? `${esc(fr.model)}: ${esc(fr.modelNote)}` : 'none: ' + esc(fr.vmafUnavailableReason)]);
+    if (fr.negModel) cond.push(['Second model', esc(fr.negModel) + ' (no enhancement gain; a different scale, so compare it only with other NEG scores)']);
+    cond.push(['Alignment', `offset ${fr.offset} frame(s): ${esc(fr.offsetNote)}`]);
+    cond.push(['Frames compared', `${fr.framesCompared}`]);
+    cond.push(['Scaling', esc(fr.scaler)]);
+    cond.push(['Compared as', esc(fr.comparePixFmt) + ' (VMAF v1 runs at 10-bit so banding is seen)']);
+    cond.push(['Other metrics', 'PSNR, SSIM, MS-SSIM and CAMBI from libvmaf (its SSIM differs slightly from FFmpeg\u2019s ssim filter: don\u2019t mix the two)']);
+  }
+  cond.push(['Picture checks', `FFmpeg signalstats, blockdetect, blurdetect, freezedetect (-60 dB, 0.5 s), blackdetect (0.1 s), idet${nr.sampleEvery > 1 ? ` · blocking and blur sampled every ${nr.sampleEvery} frames` : ''}`]);
+  cond.push(['Bands', 'Verdict words (Excellent 93+, Good 85+, Fair 75+) are guide bands, not a standard. Blockiness and blur have no absolute scale: compare moments within a file or similar files.']);
+  cond.push(['Decoding', esc(R.decoding) + ' · VMAF, PSNR, SSIM and CAMBI run on CPU threads (this FFmpeg has no CUDA VMAF)']);
+  cond.push(['FFmpeg', esc(R.ffmpegVersion)]);
+  cond.push(['Not covered', 'Judder, flicker and lip sync need someone to watch playback.']);
+  app.insertAdjacentHTML('beforeend', sec('How this was measured', `<table class="kv">${cond.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`));
+  app.insertAdjacentHTML('beforeend', `<footer>SI FileScope ${esc(R.version)} · Streaming Idiot · per-frame numbers are in frames.csv next to this report</footer>`);
+})();
+</script>
+</body>
+</html>
