@@ -39,7 +39,11 @@ Each report is a folder with `report.html` (one self-contained file you can emai
 
 ## Using it
 
-**Windows app** (`SIFileScope.exe`) and **Mac app** (`SI FileScope.app`, Apple Silicon and Intel): pick the video, optionally pick the original, choose viewing and loudness target, press **Analyze**. FFmpeg and ffprobe with VMAF are built in. **PDF report** opens the report's PDF.
+**Windows app** (`SIFileScope.exe`) and **Mac app** (`SI FileScope.app`, Apple Silicon and Intel). FFmpeg and ffprobe with VMAF are built in. The app has three tabs:
+
+- **Analyze**: four guided steps (video, original, settings, review). Each file's full properties are shown as soon as it is picked (codec, resolution, frame rate, scan, bit depth, color, HDR, bitrate, audio tracks), the two files are checked for compatibility, each setting explains itself, and the review step lists exactly what will be measured and with which VMAF model. While it runs: every stage, progress, speed, time left and the live FFmpeg log.
+- **Reports**: every report made, with filter, open, PDF white paper, folder and delete.
+- **Help** (`F1`, or any `?`): a full built-in manual with search: step-by-step guide, every setting, every measurement and its thresholds, how to read the report, fixing common problems, command line, limits, glossary and 20 numbered references (ITU-R, EBU, ATSC, AES, Netflix VMAF, SSIM/MS-SSIM and CAMBI papers, FFmpeg docs).
 
 **Command line** (Windows, Mac, Linux; needs FFmpeg with libvmaf 3.2.1+ next to it or on PATH):
 
